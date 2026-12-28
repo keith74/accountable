@@ -2,5 +2,5 @@
 
 - **Plan:** done. `docs/intent.md` is agreed.
 - **Design:** done. `docs/spec.md` is agreed, and the look follows mockup B in `docs/mockups/`.
-- **Next:** Build, starting with `docs/plan.md`.
+- **Build:** `docs/plan.md` is written, with seven phases. None has been started.
 - No code has been written yet.

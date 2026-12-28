@@ -8,7 +8,7 @@ None are waiting for a decision.
 
 ### Decided
 
-1. **Starting with your own data:** `npm run seed -- --empty` clears everything and leaves the app empty. (R4)
+1. **Starting with your own data:** `npm run seed -- --empty` clears everything and leaves the app empty. Like `npm run seed`, it asks you to type `yes` first. (R4)
 2. **What a follow-up says:** an activity keeps its one description, and the form suggests including the next step. (R26)
 3. **Adding a deal for a new customer:** the deal form can add the organization and the main contact on the spot. (R18)
 4. **Won and Lost columns:** they show only deals closed in the last 90 days. Older ones stay in the Deals table. (R23)
@@ -34,7 +34,7 @@ These words mean the same thing on every screen and in the code.
 | Closed deal | Its stage is Won or Lost |
 | Close date | The expected close date for an open deal, the date it closed for a closed one |
 | Late deal | An open deal whose expected close date is before today |
-| Expected revenue | Value × probability of close, added up over the deals |
+| Expected revenue | Value × probability of close, added up over the deals, then rounded to a whole dollar with halves rounded up |
 | Open follow-up | An activity with a follow-up date that isn't marked done |
 | Overdue | An open follow-up dated before today. One dated today is "Due today", not overdue |
 | Today | The date on the computer running Accountable |
@@ -42,9 +42,9 @@ These words mean the same thing on every screen and in the code.
 ## 2. Requirements: the whole app
 
 - **R1.** `npm run dev` starts everything, including installing what's missing. It prints the address to open. The dashboard is the landing page.
-- **R2.** The app works with no internet connection once installed. Fonts and icons are part of the app.
+- **R2.** The app works with no internet connection once installed. Fonts and icons are part of the app. Losing Wi-Fi doesn't stop it loading or saving.
 - **R3.** Every change is saved as it's made, and survives a refresh and a restart.
-- **R4.** A new database is filled with sample data. `npm run seed` resets to the sample data, and `npm run seed -- --empty` leaves the app empty. Both erase what's there, and `docs/STATUS.md` says so.
+- **R4.** A new database is filled with sample data. If that first start is interrupted, the next one does it again from the beginning. `npm run seed` resets to the sample data, and `npm run seed -- --empty` leaves the app empty. Both erase what's there, so they first say how many organizations, contacts, deals and activities will go, and wait for you to type `yes`. Any other answer changes nothing. Adding `--yes` skips the question, for the tests. `docs/STATUS.md` explains this.
 - **R5.** The menu shows Dashboard, Organizations, Contacts, Deals and Pipeline, with the current section marked. Each screen and each record has its own web address, and the browser's Back button works.
 - **R6.** Every screen handles four states: loading, empty (what goes here, with a button to add the first one), failed (what went wrong, with a way to retry) and normal.
 - **R7.** If a save fails, the app says so and keeps what was typed.
@@ -115,7 +115,7 @@ These words mean the same thing on every screen and in the code.
 - **R21.** When a deal enters Won, or is added as Won, its main contact becomes a customer, and a message says so if that's a change. Moving the deal out of Won doesn't undo it.
 - **R22.** The pipeline has six columns: New, Qualified, Proposal, Negotiation, Won and Lost. A card shows the deal's name, organization, value, probability and close date, and a Late label if it's late. Clicking it opens the deal.
 - **R23.** The Won and Lost columns show deals closed in the last 90 days, and say "Last 90 days". Their totals cover the cards shown.
-- **R24.** A card can be dropped anywhere in any column, including an empty one, and stays there after a refresh. It can also be moved with the keyboard. A deal whose stage changes any other way goes to the top of its new column, and so does a new deal.
+- **R24.** A card can be dropped anywhere in any column, including an empty one, and stays there after a refresh. It can also be moved with the keyboard: Space picks it up and drops it, the arrow keys move it, and Enter opens the deal. A deal whose stage changes any other way goes to the top of its new column, and so does a new deal.
 - **R25.** The top of the board shows the total value and expected revenue of the open deals. Each column shows its number of deals, total value and expected revenue. All of these change as soon as a card is dropped. If the save fails, the card goes back and a message says why. Each column has an Add button that opens the deal form at that stage.
 
 ## 5. Requirements: activities and the dashboard
@@ -169,8 +169,9 @@ Libraries, all well established:
 | Tables | TanStack Table |
 | Drag and drop | dnd-kit |
 | Charts | Recharts |
-| Forms | React Hook Form |
+| Forms | React Hook Form, with Zod for the checks |
 | Dialogs, menus and searchable lists | shadcn/ui, with Tailwind CSS |
+| Dates | date-fns |
 | Icons | Lucide |
 | Fonts | Fontsource |
 
@@ -200,6 +201,7 @@ IDs are whole numbers. Dates are stored as plain dates. Times are stored in UTC 
 
 | Address | Methods | Notes |
 |---|---|---|
+| `/api/meta` | GET | Today's date, and the stages with their usual probabilities |
 | `/api/organizations`, `/api/contacts`, `/api/deals` | GET, POST | GET returns the whole list, with the names and counts the tables show |
 | `/api/organizations/{id}`, `/api/contacts/{id}`, `/api/deals/{id}` | GET, PATCH, DELETE | GET includes the linked records and the timeline |
 | `/api/organizations/{id}/deletion`, and the same for contacts and deals | GET | What deleting would affect, for the dialog |
@@ -208,8 +210,8 @@ IDs are whole numbers. Dates are stored as plain dates. Times are stored in UTC 
 | `/api/activities/{id}` | PATCH, DELETE | PATCH also marks a follow-up done |
 | `/api/dashboard` | GET | Everything on the dashboard |
 
-- Each request succeeds completely or changes nothing. This matters most for a move, which touches the deal, its column, its timeline and its contact.
-- Creating a deal accepts a new organization's name and a new contact's name in place of their IDs.
+- Changes are made one at a time, so two quick moves can't overwrite each other. Each request succeeds completely or changes nothing. This matters most for a move, which touches the deal, its column, its timeline and its contact.
+- Adding or editing a deal accepts a new organization's name and a new contact's name in place of their IDs.
 - Errors: 404 if the record doesn't exist, 422 if a field is wrong (naming the field), and 409 for deleting a contact who is still a main contact, or moving one who is the main contact on an open deal (listing the deals).
 
 ### Today's date
