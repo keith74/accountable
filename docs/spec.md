@@ -271,7 +271,26 @@ Companies and people are invented. Emails and websites use `example.com`, and ph
 - Movement is brief and has a purpose, such as a card settling into place. It's turned off if the computer is set to reduce motion.
 - Everything can be reached with the keyboard, and it's clear which item is selected.
 
-The dashboard's and the pipeline's arrangement, and the treatment of the menu, are left open for the mockups. Each mockup has to meet R22 to R25, R29 and R30.
+### Chosen mockup: B, Flow
+
+The app follows `docs/mockups/b-flow.html`, with its screenshots `b-flow-dashboard.png` and `b-flow-pipeline.png`. Keith chose it over A (Daybook) and C (Color blocks) as the clearest and most visually appealing of the three.
+
+What to keep from it:
+
+- **The band.** The open stages lead the dashboard as one band, each as wide as its value, ending with what was won this month. Above each stage is its name and number of late deals, and below it is its expected revenue. The key figures sit in the same panel. This is the dashboard's Open pipeline part.
+- **The same band as the board's headings,** with six equal widths, then each column's figures and its Add deal button.
+- **Dashboard order:** the band, then follow-ups, late deals and recent activity side by side, then the charts and the funnel.
+- **Won by month:** the line chart of revenue sits above the bar chart of deals, with their months lined up.
+- **Cards** lead with the value, and show the probability as a ring.
+- **The menu** is a slim white column, with each icon above its name.
+
+What the mockup leaves for the build:
+
+- A stage with little or no value still needs room in the band for its name and figures, so it has a minimum width.
+- At 1280 wide, longer follow-up descriptions are cut off. Pointing at one, or reaching it with the keyboard, shows the full text.
+- The mockup's names and figures are only examples. The real ones come from the sample data in section 6.
+
+Where the mockup and the requirements differ, the requirements win.
 
 ### Words
 
