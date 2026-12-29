@@ -1,0 +1,19 @@
+[
+  { "name": "no deals", "deals": [], "expected": 0 },
+  { "name": "one deal", "deals": [{ "value": 12500, "probability": 50 }], "expected": 6250 },
+  { "name": "a half rounds up", "deals": [{ "value": 1010, "probability": 5 }], "expected": 51 },
+  { "name": "another half rounds up", "deals": [{ "value": 1030, "probability": 5 }], "expected": 52 },
+  { "name": "just under a half rounds down", "deals": [{ "value": 49, "probability": 1 }], "expected": 0 },
+  { "name": "exactly a half dollar", "deals": [{ "value": 50, "probability": 1 }], "expected": 1 },
+  {
+    "name": "added up first, then rounded once",
+    "deals": [{ "value": 1010, "probability": 5 }, { "value": 1010, "probability": 5 }],
+    "expected": 101
+  },
+  {
+    "name": "won counts in full and lost counts for nothing",
+    "deals": [{ "value": 57500, "probability": 100 }, { "value": 47000, "probability": 0 }],
+    "expected": 57500
+  },
+  { "name": "large values stay exact", "deals": [{ "value": 999999999, "probability": 33 }], "expected": 330000000 }
+]

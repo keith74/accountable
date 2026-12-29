@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+@import "@fontsource/instrument-serif/400.css";
+
+/* Brand colors, from section 7 of docs/spec.md. A stage's -text shade is for small text on white or the page. */
+@theme {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-page: #f0f4f5;
+  --color-panel: #fff;
+  --color-ink: #073b4c;
+  --color-quiet: #4a6b78;
+  --color-mist: #cdd8db;
+  --color-hair: #e3eaec;
+  --color-field: #e1e9eb;
+
+  --color-new: #06d6a0;
+  --color-qualified: #ffc145;
+  --color-proposal: #f78c6b;
+  --color-negotiation: #118ab2;
+  --color-won: #073b4c;
+  --color-lost: #8fa3ab;
+
+  --color-new-text: #04795b;
+  --color-qualified-text: #855600;
+  --color-proposal-text: #a8432a;
+  --color-negotiation-text: #0d6e8f;
+  --color-won-text: #073b4c;
+  --color-lost-text: #4a6b78;
+
+  --color-new-soft: #ddf8f0;
+  --color-qualified-soft: #fff3d9;
+  --color-proposal-soft: #fde8e1;
+  --color-negotiation-soft: #dbedf3;
+  --color-won-soft: #dce5e8;
+  --color-lost-soft: #e8edef;
+
+  --color-alert: #ef476f;
+  --color-alert-dark: #c4244d;
+  --color-alert-soft: #fde3e9;
+
+  --font-sans: "Instrument Sans Variable", sans-serif;
+  --font-serif: "Instrument Serif", serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+
+  --radius-panel: 18px;
+  --shadow-float: 0 12px 40px rgb(7 59 76 / 0.18);
+  --shadow-lift: 0 6px 18px rgb(7 59 76 / 0.14);
+}
+
+@layer base {
+  html {
+    background: var(--color-page);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    font: 14px/1.4 var(--font-sans);
+  }
+  h1 {
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 16px;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-negotiation);
+    outline-offset: 2px;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  letter-spacing: -0.02em;
+}
+
+@utility panel {
+  background: var(--color-panel);
+  border-radius: var(--radius-panel);
+  padding: 18px 20px;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+/* The band: arrow-shaped blocks that run into each other. The dashboard's is drawn to scale, the board's is even. */
+@utility band-shape {
+  display: flex;
+  align-items: center;
+  padding-left: 30px;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%, 16px 50%);
+
+  &[data-end="first"] {
+    padding-left: 14px;
+    border-radius: 10px 0 0 10px;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
+  }
+  &[data-end="last"] {
+    border-radius: 0 10px 10px 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 16px 50%);
+  }
+}

@@ -2,5 +2,67 @@
 
 - **Plan:** done. `docs/intent.md` is agreed.
 - **Design:** done. `docs/spec.md` is agreed, and the look follows mockup B in `docs/mockups/`.
-- **Build:** `docs/plan.md` is written, with seven phases. None has been started.
-- No code has been written yet.
+- **Build:** all seven phases of `docs/plan.md` are built, and every test passes.
+- **Left to do:** the owner's own checks, under [By hand](plan.md#by-hand) in the plan.
+
+It has only been tested on Linux with Google Chrome.
+
+## Using Accountable
+
+### Before the first time
+
+You need two free programs. You only install them once.
+
+1. **Node.js**, version 24.15 or newer. Download it from https://nodejs.org and run the installer.
+2. **uv**. Follow the one-line instruction for your computer at https://docs.astral.sh/uv/getting-started/installation/
+
+Then close the terminal and open a new one, so that it can find them.
+
+### Start it
+
+1. Open a terminal in Accountable's folder.
+2. Type `npm run dev` and press Enter.
+3. Wait for "Accountable is running". Then open http://localhost:5173 in your browser.
+
+The first start needs the internet, and takes a few minutes while it downloads what it needs. After that it starts in seconds and works offline.
+
+Leave the terminal open while you use Accountable.
+
+### Stop it
+
+Press Ctrl+C in the terminal. Your changes are already saved, and they're there next time.
+
+### Start with your own data
+
+Accountable starts with made-up sample data, so that you can try everything. When you're ready for your own:
+
+1. Type `npm run seed -- --empty` and press Enter.
+2. It says what will be erased, and asks you to type `yes`.
+3. Refresh the browser. Everything is empty, ready for your first deal.
+
+**This erases everything in Accountable, including anything you added. It can't be undone.**
+
+### Go back to the sample data
+
+Type `npm run seed` and press Enter, then `yes` when it asks. Refresh the browser.
+
+**This also erases everything in Accountable, including anything you added. It can't be undone.**
+
+### Keep a copy of your data
+
+Everything is in one file, `data/accountable.db`. Stop Accountable, then copy that file somewhere safe. To go back to the copy, stop Accountable and put the file back.
+
+### If something goes wrong
+
+- **"Port 5173 is already in use":** Accountable is probably running already. Try http://localhost:5173 in your browser. If it isn't there, close the other terminal windows and try again.
+- **"This didn't load":** check that the terminal is still open and Accountable is still running, then press Retry.
+
+## For developers
+
+- `npm test` runs every test: types, backend, frontend, then the browser tests. The browser tests need Google Chrome.
+- `npm test -- unit` runs all but the browser tests.
+- `npm test -- e2e pipeline` runs one file of browser tests.
+- Tests use their own ports and temporary databases, so they never touch `data/accountable.db`. They can run while the app is open.
+- `ACCOUNTABLE_DB`, `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT` change where the app keeps its data and which ports it uses.
+- The backend doesn't reload by itself. Restart `npm run dev` after changing it.
+- There's no way yet to change the database's tables without losing data. Add one before the first change to them after real use.
