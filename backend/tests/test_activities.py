@@ -54,6 +54,19 @@ def test_removing_the_follow_up_leaves_nothing_done(make, client):
     assert (after["follow_up_on"], after["follow_up_done"]) == (None, False)
 
 
+def test_a_new_date_opens_a_done_follow_up_again(make, get, client):
+    entry = make.activity(contact_id=make.contact()["id"], follow_up_on=day(-1), follow_up_done=True)
+    address = f"/api/activities/{entry['id']}"
+    # Other edits, and the same date again, leave it done
+    for change in [{"description": "Rang them"}, {"follow_up_on": day(-1)}]:
+        assert client.patch(address, json=change).json()["follow_up_done"] is True
+    after = client.patch(address, json={"follow_up_on": day(7)}).json()
+    assert (after["follow_up_on"], after["follow_up_done"]) == (day(7), False)
+    assert [each["id"] for each in get("dashboard")["follow_ups"]] == [entry["id"]]
+    # Unless the same request says it's done
+    assert client.patch(address, json={"follow_up_on": day(8), "follow_up_done": True}).json()["follow_up_done"] is True
+
+
 def test_editing(make, client):
     entry = make.activity(contact_id=make.contact()["id"])
     after = client.patch(f"/api/activities/{entry['id']}", json={"type": "email", "description": "Sent it"}).json()

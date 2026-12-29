@@ -36,9 +36,13 @@ def add(new: ActivityIn, connection: Transaction):
 def edit(id: int, patch: ActivityPatch, connection: Transaction):
     activity = editable(connection, id)
     changes = patch.changes()
-    # Without a follow-up there's nothing to be done
-    if changes and changes.get("follow_up_on", activity["follow_up_on"]) is None:
+    follow_up_on = changes.get("follow_up_on", activity["follow_up_on"])
+    if changes and follow_up_on is None:
+        # Without a follow-up there's nothing to be done
         changes["follow_up_done"] = False
+    elif follow_up_on != activity["follow_up_on"]:
+        # A new date is a new follow-up, so it's open again unless the request says otherwise
+        changes.setdefault("follow_up_done", False)
     if changes:
         connection.execute(update(activities).where(activities.c.id == id).values(changes))
     return queries.timeline(connection, activities.c.id == id)[0]

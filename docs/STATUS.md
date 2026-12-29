@@ -3,6 +3,7 @@
 - **Plan:** done. `docs/intent.md` is agreed.
 - **Design:** done. `docs/spec.md` is agreed, and the look follows mockup B in `docs/mockups/`.
 - **Build:** all seven phases of `docs/plan.md` are built, and every test passes.
+- **Review:** done against `main`. The one Important finding is fixed: giving a completed follow-up a new date opens it again. Three nits are still open: Add deal shows nothing if the contacts can't load, the revenue chart's axis rounds small amounts to whole thousands, and changing the Contacts status filter doesn't go back to page 1.
 - **Left to do:** the owner's own checks, under [By hand](plan.md#by-hand) in the plan.
 
 It has only been tested on Linux with Google Chrome.
