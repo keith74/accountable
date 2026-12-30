@@ -1,10 +1,13 @@
 # Status
 
-- **Plan:** done. `docs/intent.md` is agreed.
-- **Design:** done. `docs/spec.md` is agreed, and the look follows mockup B in `docs/mockups/`.
-- **Build:** all seven phases of `docs/plan.md` are built, and every test passes.
+The first change, the MVP, is built. Its intent and plan are in `docs/changes/mvp/`.
+
+- **Plan:** done. The intent is agreed.
+- **Design:** done. The look follows mockup B in `docs/mockups/`.
+- **Build:** all seven phases of the plan are built, and every test passes.
 - **Review:** done against `main`. The one Important finding is fixed: giving a completed follow-up a new date opens it again. Three nits are still open: Add deal shows nothing if the contacts can't load, the revenue chart's axis rounds small amounts to whole thousands, and changing the Contacts status filter doesn't go back to page 1.
-- **Left to do:** the owner's own checks, under [By hand](plan.md#by-hand) in the plan.
+- **Left to do:** the owner's own checks, under [By hand](changes/mvp/plan.md#by-hand) in the plan.
+- **Docs:** reorganized for future changes. `docs/spec.md` now describes the whole product as it stands today, and each change has its own folder in `docs/changes/`.
 
 It has only been tested on Linux with Google Chrome.
 
