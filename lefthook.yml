@@ -1,0 +1,27 @@
+# Runs on every commit: formats the staged files, then checks them. The tests are left to npm run check, so that commits stay quick.
+pre-commit:
+  piped: true
+  jobs:
+    - name: Prettier
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: Ruff format
+      glob: ["backend/*.py", "backend/**/*.py"]
+      run: uv run --frozen ruff format {staged_files}
+      stage_fixed: true
+    - name: Checks
+      group:
+        parallel: true
+        jobs:
+          - name: ESLint
+            glob: "*.{js,mjs,cjs,ts,tsx}"
+            run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
+          - name: Ruff check
+            glob: ["backend/*.py", "backend/**/*.py"]
+            run: uv run --frozen ruff check {staged_files}
+          - name: Type check
+            run: node node_modules/@typescript/native/bin/tsc --noEmit --project frontend
+          - name: Python types
+            run: uv run --frozen ty check backend
+          - name: Secrets
+            run: gitleaks git --pre-commit --staged --no-banner --redact --verbose

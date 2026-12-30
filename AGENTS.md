@@ -24,3 +24,9 @@ While you work:
 - `npm run check:quick` runs everything but the end-to-end tests
 - `npm run format` fixes the formatting
 - `npm test -- unit` or `npm test -- e2e pipeline` runs just a part of the tests
+
+Hooks help with this:
+
+- Every commit formats the staged files, then runs lint, types and gitleaks. Fix what it finds, and don't skip it with `--no-verify`
+- Claude Code runs `npm run check:quick` when it finishes a turn, and gets one chance to fix a failure. This doesn't replace `npm run check`
+- Claude Code can't edit `.env`. Tell the user what to change instead

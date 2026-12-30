@@ -10,6 +10,7 @@ The first change, the MVP, is built. Its intent and plan are in `docs/changes/mv
 - **Docs:** reorganized for future changes. `docs/spec.md` now describes the whole product as it stands today, and each change has its own folder in `docs/changes/`.
 
 - **Checks:** `npm run check` checks the formatting, lint, complexity, types, secrets, tests and unit test coverage. Everything it found is fixed.
+- **Hooks:** each commit is formatted and checked first. Claude Code checks its work at the end of each turn, and can't edit `.env`.
 
 It has only been tested on Linux with Google Chrome.
 

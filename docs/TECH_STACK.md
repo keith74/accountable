@@ -35,4 +35,9 @@ The checks are:
 4. `tsc` for the frontend's types and ty for the backend's
 5. gitleaks for secrets, in git's history and in the files on disk. Only the git-ignored `.env` is allowed to have them
 
+Hooks run some of them by themselves:
+
+1. lefthook, on every commit: `lefthook.yml` formats the staged files, then runs lint, types and gitleaks. Installing the npm packages turns it on
+2. Claude Code, set up in `.claude/settings.json`: `scripts/check-turn.mjs` runs `npm run check:quick` at the end of each turn, and `scripts/block-env.mjs` blocks edits to `.env`
+
 TypeScript is installed twice. `@typescript/native` is TypeScript 7, which checks the types. `typescript` is version 6, only because typescript-eslint can't use 7 yet. Once it can, go back to one.
