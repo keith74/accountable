@@ -11,6 +11,7 @@ The first change, the MVP, is built. Its intent and plan are in `docs/changes/mv
 
 - **Checks:** `npm run check` checks the formatting, lint, complexity, types, secrets, tests and unit test coverage. Everything it found is fixed.
 - **Hooks:** each commit is formatted and checked first. Claude Code checks its work at the end of each turn, and can't edit `.env`.
+- **CI:** GitHub runs `npm run check` on every push to any branch, set up in `.github/workflows/ci.yml`. It hasn't run on GitHub yet.
 
 It has only been tested on Linux with Google Chrome.
 

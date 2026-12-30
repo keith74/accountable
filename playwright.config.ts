@@ -6,7 +6,8 @@ export default defineConfig({
   workers: Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))),
   // Each worker has its own copy of the app, so tests from the same file can run side by side too
   fullyParallel: true,
-  reporter: "list",
+  // The HTML report is for CI, which uploads it when a check fails
+  reporter: [["list"], ["html", { open: "never" }]],
   forbidOnly: true,
   use: {
     channel: "chrome",

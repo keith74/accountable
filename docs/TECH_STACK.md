@@ -40,4 +40,6 @@ Hooks run some of them by themselves:
 1. lefthook, on every commit: `lefthook.yml` formats the staged files, then runs lint, types and gitleaks. Installing the npm packages turns it on
 2. Claude Code, set up in `.claude/settings.json`: `scripts/check-turn.mjs` runs `npm run check:quick` at the end of each turn, and `scripts/block-env.mjs` blocks edits to `.env`
 
+GitHub Actions runs `npm run check` on every push to any branch, in `.github/workflows/ci.yml`. It looks for secrets first, and uploads the Playwright report if a check fails.
+
 TypeScript is installed twice. `@typescript/native` is TypeScript 7, which checks the types. `typescript` is version 6, only because typescript-eslint can't use 7 yet. Once it can, go back to one.
