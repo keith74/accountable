@@ -12,12 +12,49 @@ import { money } from "../lib/money";
 import { showWebsite, Website } from "../components/Website";
 
 const COLUMNS: Column<Organization>[] = [
-  { name: "Name", value: (o) => o.name, show: (o) => <Link to={`/organizations/${o.id}`} className="hover:underline">{o.name}</Link>, className: "max-w-[260px] break-words" },
-  { name: "Industry", value: (o) => o.industry, className: "max-w-[180px] break-words" },
-  { name: "Website", value: (o) => showWebsite(o.website), show: (o) => <Website address={o.website} />, className: "max-w-[230px]" },
-  { name: "Contacts", value: (o) => o.contact_count, search: false, right: true, className: "num" },
-  { name: "Open deals", value: (o) => o.open_deal_count, search: false, right: true, className: "num" },
-  { name: "Open value", value: (o) => o.open_value, show: (o) => money(o.open_value), search: false, right: true, className: "num" },
+  {
+    name: "Name",
+    value: (o) => o.name,
+    show: (o) => (
+      <Link to={`/organizations/${o.id}`} className="hover:underline">
+        {o.name}
+      </Link>
+    ),
+    className: "max-w-[260px] break-words",
+  },
+  {
+    name: "Industry",
+    value: (o) => o.industry,
+    className: "max-w-[180px] break-words",
+  },
+  {
+    name: "Website",
+    value: (o) => showWebsite(o.website),
+    show: (o) => <Website address={o.website} />,
+    className: "max-w-[230px]",
+  },
+  {
+    name: "Contacts",
+    value: (o) => o.contact_count,
+    search: false,
+    right: true,
+    className: "num",
+  },
+  {
+    name: "Open deals",
+    value: (o) => o.open_deal_count,
+    search: false,
+    right: true,
+    className: "num",
+  },
+  {
+    name: "Open value",
+    value: (o) => o.open_value,
+    show: (o) => money(o.open_value),
+    search: false,
+    right: true,
+    className: "num",
+  },
 ];
 
 export function Organizations() {
@@ -37,18 +74,37 @@ export function Organizations() {
       <ScreenState query={query}>
         {(organizations) =>
           organizations.length ? (
-            <DataTable noun="organization" rows={organizations} columns={COLUMNS} sortedBy="Name" onEdit={setEditing} onDelete={setDeleting} />
+            <DataTable
+              noun="organization"
+              rows={organizations}
+              columns={COLUMNS}
+              sortedBy="Name"
+              onEdit={setEditing}
+              onDelete={setDeleting}
+            />
           ) : (
             <div className="panel">
               <Empty title="No organizations yet" action={add}>
-                The companies you do business with go here, each with its contacts and deals.
+                The companies you do business with go here, each with its
+                contacts and deals.
               </Empty>
             </div>
           )
         }
       </ScreenState>
-      {editing && <OrganizationForm organization={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
-      {deleting && <DeleteDialog kind="organizations" record={deleting} onClose={() => setDeleting(null)} />}
+      {editing && (
+        <OrganizationForm
+          organization={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {deleting && (
+        <DeleteDialog
+          kind="organizations"
+          record={deleting}
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </>
   );
 }

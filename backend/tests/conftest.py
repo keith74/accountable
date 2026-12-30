@@ -22,7 +22,11 @@ def clock(monkeypatch):
 
     def set_to(today: date, now: datetime | None = None):
         monkeypatch.setattr(rules, "today", lambda: today)
-        monkeypatch.setattr(rules, "now", lambda: now or datetime(today.year, today.month, today.day, 15, 30))
+        monkeypatch.setattr(
+            rules,
+            "now",
+            lambda: now or datetime(today.year, today.month, today.day, 15, 30),
+        )
 
     set_to(TODAY, NOW)
     return set_to
@@ -69,7 +73,10 @@ class Make:
     def deal(self, name="Flagship store", *, at=None, **fields):
         """Adds a deal, with an organization and contact of its own unless it's given a contact to be `at`."""
         if at is None:
-            at = self.contact(f"{name} contact", organization_id=self.organization(f"{name} organization")["id"])
+            at = self.contact(
+                f"{name} contact",
+                organization_id=self.organization(f"{name} organization")["id"],
+            )
         body = {
             "name": name,
             "organization_id": at["organization_id"],
@@ -77,14 +84,22 @@ class Make:
             "stage": "New",
             "value": 1000,
             "probability": 10,
-            "close_date": day(30) if fields.get("stage") not in ("Won", "Lost") else day(0),
+            "close_date": day(30)
+            if fields.get("stage") not in ("Won", "Lost")
+            else day(0),
             **fields,
         }
         return self._post("/api/deals", body)["deal"]
 
     def activity(self, **fields):
         return self._post(
-            "/api/activities", {"type": "note", "description": "Said hello", "happened_at": "2027-03-10T10:00:00Z", **fields}
+            "/api/activities",
+            {
+                "type": "note",
+                "description": "Said hello",
+                "happened_at": "2027-03-10T10:00:00Z",
+                **fields,
+            },
         )
 
 
@@ -103,7 +118,9 @@ def get(client):
 @pytest.fixture
 def column(get):
     """The names in one of the pipeline's columns, from the top."""
-    return lambda stage: [deal["name"] for deal in get("deals") if deal["stage"] == stage]
+    return lambda stage: [
+        deal["name"] for deal in get("deals") if deal["stage"] == stage
+    ]
 
 
 def wrong_fields(reply) -> dict:

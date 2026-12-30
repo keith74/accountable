@@ -1,4 +1,5 @@
 import pytest
+
 from conftest import day
 
 
@@ -24,7 +25,12 @@ def test_how_far_a_deal_has_reached(make, funnel, stage, expected):
 
 @pytest.mark.parametrize(
     ("stage", "expected"),
-    [("New", [1, 0, 0, 0, 0]), ("Qualified", [1, 1, 0, 0, 0]), ("Proposal", [1, 1, 1, 0, 0]), ("Negotiation", [1, 1, 1, 1, 0])],
+    [
+        ("New", [1, 0, 0, 0, 0]),
+        ("Qualified", [1, 1, 0, 0, 0]),
+        ("Proposal", [1, 1, 1, 0, 0]),
+        ("Negotiation", [1, 1, 1, 1, 0]),
+    ],
 )
 def test_lost_from_each_stage(make, client, funnel, stage, expected):
     deal = make.deal(stage=stage, value=1)
@@ -53,4 +59,10 @@ def test_the_same_12_months_as_the_charts(make, funnel):
 
 
 def test_the_stages_are_named(get):
-    assert [step["stage"] for step in get("dashboard")["funnel"]] == ["New", "Qualified", "Proposal", "Negotiation", "Won"]
+    assert [step["stage"] for step in get("dashboard")["funnel"]] == [
+        "New",
+        "Qualified",
+        "Proposal",
+        "Negotiation",
+        "Won",
+    ]

@@ -49,14 +49,23 @@ def test_an_interrupted_first_start_is_repaired_by_the_next(database):
 
 def test_links_between_tables_are_checked(client):
     with pytest.raises(IntegrityError), client.app.state.engine.begin() as connection:
-        connection.execute(insert(db.contacts).values(name="A", status="lead", organization_id=999))
+        connection.execute(
+            insert(db.contacts).values(name="A", status="lead", organization_id=999)
+        )
 
 
 @pytest.mark.parametrize("links", [{}, {"contact_id": 1, "deal_id": 1}])
 def test_an_activity_has_exactly_one_link(make, client, links):
     assert make.deal()["id"] == 1
-    with pytest.raises(IntegrityError, match="one_contact_or_deal"), client.app.state.engine.begin() as connection:
-        connection.execute(insert(db.activities).values(type="note", happened_at=db.func.now(), **links))
+    with (
+        pytest.raises(IntegrityError, match="one_contact_or_deal"),
+        client.app.state.engine.begin() as connection,
+    ):
+        connection.execute(
+            insert(db.activities).values(
+                type="note", happened_at=db.func.now(), **links
+            )
+        )
 
 
 def test_a_reply_means_the_change_is_saved(client):
@@ -66,7 +75,9 @@ def test_a_reply_means_the_change_is_saved(client):
         raise OSError("The disk is full")
 
     event.listen(client.app.state.engine, "commit", fail)
-    replies = TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False)
+    replies = TestClient(
+        app, base_url="http://127.0.0.1", raise_server_exceptions=False
+    )
     assert replies.post("/api/organizations", json={"name": "Lost"}).status_code == 500
     event.remove(client.app.state.engine, "commit", fail)
     assert client.get("/api/organizations").json() == []

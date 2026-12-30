@@ -15,13 +15,21 @@ type Props = {
 };
 
 /** A question that has to be answered before anything else. */
-export function AlertDialog({ title, children, cancel, onCancel, action }: Props) {
+export function AlertDialog({
+  title,
+  children,
+  cancel,
+  onCancel,
+  action,
+}: Props) {
   return (
     <Parts.Root open onOpenChange={(open) => !open && onCancel()}>
       <Parts.Portal>
         <Parts.Overlay className={cn(overlay, "z-50")} />
         <Parts.Content className={cn(box, "max-w-[440px]")}>
-          <Parts.Title className="text-[18px] leading-snug font-semibold tracking-[-0.01em] break-words">{title}</Parts.Title>
+          <Parts.Title className="text-[18px] leading-snug font-semibold tracking-[-0.01em] break-words">
+            {title}
+          </Parts.Title>
           <Parts.Description asChild>
             <div className="mt-2 text-quiet">{children}</div>
           </Parts.Description>

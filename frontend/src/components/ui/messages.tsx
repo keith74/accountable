@@ -12,7 +12,8 @@ export function Messages() {
       toastOptions={{
         unstyled: true,
         classNames: {
-          toast: "flex w-[356px] items-center gap-2.5 rounded-xl bg-ink px-4 py-3 text-[14px] font-medium text-white shadow-float",
+          toast:
+            "flex w-[356px] items-center gap-2.5 rounded-xl bg-ink px-4 py-3 text-[14px] font-medium text-white shadow-float",
           error: "bg-alert-dark!",
           icon: "shrink-0",
         },

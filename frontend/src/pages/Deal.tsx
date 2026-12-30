@@ -1,12 +1,21 @@
 import { Link } from "react-router";
-import { type DealDetails, type SavedDeal, useDeal, useSave } from "../api/queries";
+import {
+  type DealDetails,
+  type SavedDeal,
+  useDeal,
+  useSave,
+} from "../api/queries";
 import { CloseDate } from "../components/CloseDate";
 import { Details, RecordTitle, WithId } from "../components/Record";
 import { ScreenState } from "../components/ScreenState";
 import { Timeline } from "../components/Timeline";
 import { toast } from "../components/ui/messages";
 import { Select } from "../components/ui/select";
-import { EXPECTED_REVENUE, Explained, PROBABILITY } from "../components/ui/tooltip";
+import {
+  EXPECTED_REVENUE,
+  Explained,
+  PROBABILITY,
+} from "../components/ui/tooltip";
 import { DealForm, sayNewCustomer } from "../forms/DealForm";
 import { expectedRevenue } from "../lib/board";
 import { money } from "../lib/money";
@@ -22,16 +31,38 @@ function DealPage({ id }: { id: number }) {
     <ScreenState query={query}>
       {(deal) => (
         <>
-          <RecordTitle kind="deals" record={deal} form={(close) => <DealForm deal={deal} onClose={close} />} />
+          <RecordTitle
+            kind="deals"
+            record={deal}
+            form={(close) => <DealForm deal={deal} onClose={close} />}
+          />
           <div className="grid grid-cols-[300px_minmax(0,1fr)] items-start gap-4">
             <section className="panel grid gap-4" aria-label="Details">
-              <p className="num text-[32px] leading-none font-semibold tracking-[-0.05em] break-all">{money(deal.value)}</p>
+              <p className="num text-[32px] leading-none font-semibold tracking-[-0.05em] break-all">
+                {money(deal.value)}
+              </p>
               <StageControl deal={deal} />
               <Details
                 items={[
-                  [isOpen(deal.stage) ? "Expected close date" : "Close date", <CloseDate deal={deal} />],
-                  ["Organization", <Link to={`/organizations/${deal.organization_id}`} className={link}>{deal.organization_name}</Link>],
-                  ["Main contact", <Link to={`/contacts/${deal.contact_id}`} className={link}>{deal.contact_name}</Link>],
+                  [
+                    isOpen(deal.stage) ? "Expected close date" : "Close date",
+                    <CloseDate deal={deal} />,
+                  ],
+                  [
+                    "Organization",
+                    <Link
+                      to={`/organizations/${deal.organization_id}`}
+                      className={link}
+                    >
+                      {deal.organization_name}
+                    </Link>,
+                  ],
+                  [
+                    "Main contact",
+                    <Link to={`/contacts/${deal.contact_id}`} className={link}>
+                      {deal.contact_name}
+                    </Link>,
+                  ],
                 ]}
               />
               <dl className="grid grid-cols-2 gap-3">
@@ -43,9 +74,13 @@ function DealPage({ id }: { id: number }) {
                 </div>
                 <div>
                   <dt className="text-[13px] text-quiet">
-                    <Explained term="Expected revenue">{EXPECTED_REVENUE}</Explained>
+                    <Explained term="Expected revenue">
+                      {EXPECTED_REVENUE}
+                    </Explained>
                   </dt>
-                  <dd className="num font-medium">{money(expectedRevenue([deal]))}</dd>
+                  <dd className="num font-medium">
+                    {money(expectedRevenue([deal]))}
+                  </dd>
                 </div>
               </dl>
             </section>
@@ -71,7 +106,15 @@ function StageControl({ deal }: { deal: DealDetails }) {
         className={`${colors.fill} ${colors.text} font-semibold [&_svg]:text-current`}
         value={deal.stage}
         disabled={save.isPending}
-        onChange={(stage) => save.mutate({ stage }, { onSuccess: sayNewCustomer, onError: (error) => toast.error(error.message) })}
+        onChange={(stage) =>
+          save.mutate(
+            { stage },
+            {
+              onSuccess: sayNewCustomer,
+              onError: (error) => toast.error(error.message),
+            },
+          )
+        }
         options={STAGES.map((stage) => ({ value: stage, label: stage }))}
       />
     </div>

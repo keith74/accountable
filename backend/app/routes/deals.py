@@ -3,7 +3,7 @@
 from datetime import date
 
 from fastapi import APIRouter
-from sqlalchemy import bindparam, delete, insert, select, update
+from sqlalchemy import bindparam, delete, select, update
 
 from app import queries, rules
 from app.db import Transaction, activities, contacts, deals, organizations
@@ -22,24 +22,38 @@ def details(connection: Transaction, id: int) -> dict:
 
 def saved(connection: Transaction, id: int, new_customer: dict | None) -> dict:
     """The reply to every change: the deal, and its main contact if they've just become a customer."""
-    return {"deal": queries.list_deals(connection, deals.c.id == id)[0], "new_customer": new_customer}
+    return {
+        "deal": queries.list_deals(connection, deals.c.id == id)[0],
+        "new_customer": new_customer,
+    }
 
 
-def save_links(connection: Transaction, changes: dict, organization_id: int | None, contact_id: int | None) -> tuple[int, int]:
+def save_links(
+    connection: Transaction,
+    changes: dict,
+    organization_id: int | None,
+    contact_id: int | None,
+) -> tuple[int, int]:
     """Adds an organization or contact given by name, and returns the deal's organization and main contact."""
     if name := changes.pop("new_organization_name", None):
-        organization_id = connection.execute(insert(organizations).values(name=name)).inserted_primary_key[0]
+        organization_id = queries.add_row(connection, organizations, {"name": name})
     else:
         organization_id = changes.pop("organization_id", organization_id)
     if organization_id is None:
         raise wrong_field("organization_id", "Choose an organization.")
-    if not queries.count(connection, organizations, organizations.c.id == organization_id):
-        raise wrong_field("organization_id", "This organization doesn't exist. Choose another.")
+    if not queries.count(
+        connection, organizations, organizations.c.id == organization_id
+    ):
+        raise wrong_field(
+            "organization_id", "This organization doesn't exist. Choose another."
+        )
 
     if name := changes.pop("new_contact_name", None):
-        contact_id = connection.execute(
-            insert(contacts).values(name=name, organization_id=organization_id, status="lead")
-        ).inserted_primary_key[0]
+        contact_id = queries.add_row(
+            connection,
+            contacts,
+            {"name": name, "organization_id": organization_id, "status": "lead"},
+        )
     else:
         contact_id = changes.pop("contact_id", contact_id)
     if contact_id is None:
@@ -47,17 +61,28 @@ def save_links(connection: Transaction, changes: dict, organization_id: int | No
     return organization_id, contact_id
 
 
-def check_contact_is_there(connection: Transaction, organization_id: int, contact_id: int) -> None:
-    contact = connection.execute(select(contacts).where(contacts.c.id == contact_id)).mappings().one_or_none()
+def check_contact_is_there(
+    connection: Transaction, organization_id: int, contact_id: int
+) -> None:
+    contact = (
+        connection.execute(select(contacts).where(contacts.c.id == contact_id))
+        .mappings()
+        .one_or_none()
+    )
     if contact is None:
         raise wrong_field("contact_id", "This contact doesn't exist. Choose another.")
     if contact["organization_id"] != organization_id:
-        raise wrong_field("contact_id", f"{contact['name']} isn't at this organization. Choose someone who is.")
+        raise wrong_field(
+            "contact_id",
+            f"{contact['name']} isn't at this organization. Choose someone who is.",
+        )
 
 
 def check_not_in_future(closed_on: date) -> None:
     if closed_on > rules.today():
-        raise wrong_field("close_date", "A closed deal's close date can't be in the future.")
+        raise wrong_field(
+            "close_date", "A closed deal's close date can't be in the future."
+        )
 
 
 @router.get("")
@@ -78,21 +103,27 @@ def add(new: DealIn, connection: Transaction):
         check_not_in_future(new.close_date)
 
     rules.make_room_at_top(connection, new.stage)
-    id = connection.execute(
-        insert(deals).values(
-            name=new.name,
-            organization_id=organization_id,
-            contact_id=contact_id,
-            stage=new.stage,
-            value=new.value,
-            probability=new.probability if still_open else rules.USUAL_PROBABILITY[new.stage],
-            expected_close_date=new.close_date,
-            closed_on=None if still_open else new.close_date,
-            lost_from="New" if new.stage == "Lost" else None,
-            position=0,
-        )
-    ).inserted_primary_key[0]
-    new_customer = rules.make_customer(connection, contact_id) if new.stage == "Won" else None
+    id = queries.add_row(
+        connection,
+        deals,
+        {
+            "name": new.name,
+            "organization_id": organization_id,
+            "contact_id": contact_id,
+            "stage": new.stage,
+            "value": new.value,
+            "probability": new.probability
+            if still_open
+            else rules.USUAL_PROBABILITY[new.stage],
+            "expected_close_date": new.close_date,
+            "closed_on": None if still_open else new.close_date,
+            "lost_from": "New" if new.stage == "Lost" else None,
+            "position": 0,
+        },
+    )
+    new_customer = (
+        rules.make_customer(connection, contact_id) if new.stage == "Won" else None
+    )
     return saved(connection, id, new_customer)
 
 
@@ -108,10 +139,17 @@ def edit(id: int, patch: DealPatch, connection: Transaction):
     stage = changes.pop("stage", deal["stage"])
     edited = bool(changes)
 
-    organization_id, contact_id = save_links(connection, changes, deal["organization_id"], deal["contact_id"])
-    links_changed = (organization_id, contact_id) != (deal["organization_id"], deal["contact_id"])
+    organization_id, contact_id = save_links(
+        connection, changes, deal["organization_id"], deal["contact_id"]
+    )
+    links_changed = (organization_id, contact_id) != (
+        deal["organization_id"],
+        deal["contact_id"],
+    )
     # A closed deal keeps a contact who has since moved. So does one that's reopened, until something else is edited.
-    if links_changed or (edited and (rules.is_open(deal["stage"]) or rules.is_open(stage))):
+    if links_changed or (
+        edited and (rules.is_open(deal["stage"]) or rules.is_open(stage))
+    ):
         check_contact_is_there(connection, organization_id, contact_id)
 
     probability = changes.pop("probability", None)
@@ -119,7 +157,9 @@ def edit(id: int, patch: DealPatch, connection: Transaction):
     values = {**changes, "organization_id": organization_id, "contact_id": contact_id}
     connection.execute(update(deals).where(deals.c.id == id).values(values))
 
-    new_customer = rules.change_stage(connection, {**deal, **values}, stage, rules.today(), rules.now())
+    new_customer = rules.change_stage(
+        connection, {**deal, **values}, stage, rules.today(), rules.now()
+    )
 
     # These come after the stage, so that what the form showed is what's saved
     after = {}
@@ -140,20 +180,26 @@ def move(id: int, to: Move, connection: Transaction):
     deal = queries.get_or_404(connection, deals, id, "deal")
     column = list(
         connection.execute(
-            select(deals.c["id", "position"])
+            select(*deals.c["id", "position"])
             .where(deals.c.stage == to.stage, deals.c.id != id)
             .order_by(deals.c.position, deals.c.id)
         ).mappings()
     )
     order = [other["id"] for other in column]
     if to.after_id is not None and to.after_id not in order:
-        raise wrong_field("after_id", "The pipeline has changed since you moved this deal. Try again.")
+        raise wrong_field(
+            "after_id", "The pipeline has changed since you moved this deal. Try again."
+        )
 
-    new_customer = rules.change_stage(connection, deal, to.stage, rules.today(), rules.now())
+    new_customer = rules.change_stage(
+        connection, deal, to.stage, rules.today(), rules.now()
+    )
 
     order.insert(0 if to.after_id is None else order.index(to.after_id) + 1, id)
     connection.execute(
-        update(deals).where(deals.c.id == bindparam("deal")).values(position=bindparam("place")),
+        update(deals)
+        .where(deals.c.id == bindparam("deal"))
+        .values(position=bindparam("place")),
         [{"deal": deal_id, "place": place} for place, deal_id in enumerate(order)],
     )
     return saved(connection, id, new_customer)

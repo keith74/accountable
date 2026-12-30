@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { daysFrom, followUpState, formatDay, formatDue, formatMonth, formatMonthAndYear, formatTime, toTimeField } from "./dates";
+import {
+  daysFrom,
+  followUpState,
+  formatDay,
+  formatDue,
+  formatMonth,
+  formatMonthAndYear,
+  formatTime,
+  toTimeField,
+} from "./dates";
 
 const home = process.env.TZ;
 afterEach(() => {
@@ -14,13 +23,11 @@ test("dates in full", () => {
 
 test("near dates", () => {
   const today = "2027-03-01";
-  expect(["2027-03-01", "2027-03-02", "2027-02-28", "2027-02-26", "2027-03-03"].map((day) => formatDue(day, today))).toEqual([
-    "Today",
-    "Tomorrow",
-    "1 day late",
-    "3 days late",
-    "Mar 3, 2027",
-  ]);
+  expect(
+    ["2027-03-01", "2027-03-02", "2027-02-28", "2027-02-26", "2027-03-03"].map(
+      (day) => formatDue(day, today),
+    ),
+  ).toEqual(["Today", "Tomorrow", "1 day late", "3 days late", "Mar 3, 2027"]);
 });
 
 test("a follow-up is overdue only after its day", () => {
@@ -31,7 +38,13 @@ test("a follow-up is overdue only after its day", () => {
   expect(followUpState("2027-02-28", true, today)).toBe("done");
 });
 
-describe.each(["Pacific/Kiritimati", "Asia/Tokyo", "UTC", "America/New_York", "Pacific/Pago_Pago"])("in %s", (zone) => {
+describe.each([
+  "Pacific/Kiritimati",
+  "Asia/Tokyo",
+  "UTC",
+  "America/New_York",
+  "Pacific/Pago_Pago",
+])("in %s", (zone) => {
   test("a plain date stays on its day", () => {
     process.env.TZ = zone;
     expect(formatDay("2027-03-14")).toBe("Mar 14, 2027");
@@ -43,8 +56,16 @@ describe.each(["Pacific/Kiritimati", "Asia/Tokyo", "UTC", "America/New_York", "P
 
 test("times are shown in this computer's time zone", () => {
   process.env.TZ = "America/New_York";
-  expect(formatTime("2027-03-01T02:30:00Z", "2027-02-28")).toBe("Today, 9:30 PM");
-  expect(formatTime("2027-02-27T17:00:00Z", "2027-02-28")).toBe("Yesterday, 12:00 PM");
-  expect(formatTime("2027-01-05T17:05:00Z", "2027-02-28")).toBe("Jan 5, 2027, 12:05 PM");
-  expect(toTimeField(new Date("2027-03-01T02:30:00Z"))).toBe("2027-02-28T21:30");
+  expect(formatTime("2027-03-01T02:30:00Z", "2027-02-28")).toBe(
+    "Today, 9:30 PM",
+  );
+  expect(formatTime("2027-02-27T17:00:00Z", "2027-02-28")).toBe(
+    "Yesterday, 12:00 PM",
+  );
+  expect(formatTime("2027-01-05T17:05:00Z", "2027-02-28")).toBe(
+    "Jan 5, 2027, 12:05 PM",
+  );
+  expect(toTimeField(new Date("2027-03-01T02:30:00Z"))).toBe(
+    "2027-02-28T21:30",
+  );
 });

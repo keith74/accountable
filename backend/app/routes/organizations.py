@@ -1,7 +1,7 @@
 """Organizations' addresses."""
 
 from fastapi import APIRouter
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import delete, select, update
 
 from app import queries
 from app.db import Transaction, activities, contacts, deals, organizations
@@ -26,7 +26,7 @@ def list_all(connection: Transaction):
 
 @router.post("", status_code=201)
 def add(new: OrganizationIn, connection: Transaction):
-    id = connection.execute(insert(organizations).values(new.changes())).inserted_primary_key[0]
+    id = queries.add_row(connection, organizations, new.changes())
     return details(connection, id)
 
 
@@ -39,7 +39,9 @@ def get_one(id: int, connection: Transaction):
 def edit(id: int, patch: OrganizationPatch, connection: Transaction):
     queries.get_or_404(connection, organizations, id, "organization")
     if changes := patch.changes():
-        connection.execute(update(organizations).where(organizations.c.id == id).values(changes))
+        connection.execute(
+            update(organizations).where(organizations.c.id == id).values(changes)
+        )
     return details(connection, id)
 
 
@@ -48,10 +50,16 @@ def deletion(id: int, connection: Transaction):
     queries.get_or_404(connection, organizations, id, "organization")
     its_deals = select(deals.c.id).where(deals.c.organization_id == id)
     return {
-        "contacts": queries.count(connection, contacts, contacts.c.organization_id == id),
+        "contacts": queries.count(
+            connection, contacts, contacts.c.organization_id == id
+        ),
         "deals": queries.count(connection, deals, deals.c.organization_id == id),
-        "activities": queries.count(connection, activities, activities.c.deal_id.in_(its_deals)),
-        "won_revenue": queries.won_revenue_on_dashboard(connection, deals.c.organization_id == id),
+        "activities": queries.count(
+            connection, activities, activities.c.deal_id.in_(its_deals)
+        ),
+        "won_revenue": queries.won_revenue_on_dashboard(
+            connection, deals.c.organization_id == id
+        ),
         "blocking_deals": [],
     }
 

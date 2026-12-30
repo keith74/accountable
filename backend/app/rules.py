@@ -10,7 +10,14 @@ from app.db import activities, contacts, deals
 OPEN_STAGES = ["New", "Qualified", "Proposal", "Negotiation"]
 CLOSED_STAGES = ["Won", "Lost"]
 STAGES = [*OPEN_STAGES, *CLOSED_STAGES]
-USUAL_PROBABILITY = {"New": 10, "Qualified": 25, "Proposal": 50, "Negotiation": 75, "Won": 100, "Lost": 0}
+USUAL_PROBABILITY = {
+    "New": 10,
+    "Qualified": 25,
+    "Proposal": 50,
+    "Negotiation": 75,
+    "Won": 100,
+    "Lost": 0,
+}
 
 
 def today() -> date:
@@ -39,19 +46,31 @@ def expected_revenue(deals: Iterable[Mapping]) -> int:
 
 def make_room_at_top(connection: Connection, stage: str) -> None:
     """Moves a column's deals down one, so that another can go in at 0."""
-    connection.execute(update(deals).where(deals.c.stage == stage).values(position=deals.c.position + 1))
+    connection.execute(
+        update(deals)
+        .where(deals.c.stage == stage)
+        .values(position=deals.c.position + 1)
+    )
 
 
 def make_customer(connection: Connection, contact_id: int) -> dict | None:
     """Makes a contact a customer. Returns their id and name if that's a change."""
-    contact = connection.execute(select(contacts).where(contacts.c.id == contact_id)).mappings().one()
+    contact = (
+        connection.execute(select(contacts).where(contacts.c.id == contact_id))
+        .mappings()
+        .one()
+    )
     if contact["status"] == "customer":
         return None
-    connection.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer"))
+    connection.execute(
+        update(contacts).where(contacts.c.id == contact_id).values(status="customer")
+    )
     return {"id": contact["id"], "name": contact["name"]}
 
 
-def change_stage(connection: Connection, deal: Mapping, new_stage: str, today: date, now: datetime) -> dict | None:
+def change_stage(
+    connection: Connection, deal: Mapping, new_stage: str, today: date, now: datetime
+) -> dict | None:
     """The only code that changes a deal's stage. Returns the main contact if they've just become a customer."""
     old_stage = deal["stage"]
     if new_stage == old_stage:
@@ -75,7 +94,11 @@ def change_stage(connection: Connection, deal: Mapping, new_stage: str, today: d
     )
     connection.execute(
         insert(activities).values(
-            type="stage", deal_id=deal["id"], from_stage=old_stage, to_stage=new_stage, happened_at=now
+            type="stage",
+            deal_id=deal["id"],
+            from_stage=old_stage,
+            to_stage=new_stage,
+            happened_at=now,
         )
     )
     return make_customer(connection, deal["contact_id"]) if new_stage == "Won" else None

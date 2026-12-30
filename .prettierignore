@@ -1,0 +1,9 @@
+# Prettier formats the app's code. The docs and the course's own files are left as they are.
+*.md
+.claude/
+.mcp.json
+assets/
+community_contributions/
+course/
+docs/
+package-lock.json

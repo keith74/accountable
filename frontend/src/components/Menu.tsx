@@ -13,7 +13,9 @@ export function Menu() {
   return (
     <nav aria-label="Main" className="bg-panel text-center">
       <div className="sticky top-0 px-2 py-[22px]">
-        <p className="pb-5 text-[15px] font-bold tracking-[-0.03em]">Accountable</p>
+        <p className="pb-5 text-[15px] font-bold tracking-[-0.03em]">
+          Accountable
+        </p>
         {SECTIONS.map(({ name, to, icon: Icon }) => (
           <NavLink
             key={name}

@@ -1,4 +1,8 @@
-const whole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const whole = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
 
 /** $12,500 */
 export const money = (dollars: number) => whole.format(dollars);
@@ -20,4 +24,5 @@ export function shortMoney(dollars: number): string {
 }
 
 /** "1 deal" or "3 deals" */
-export const plural = (count: number, word: string, many = `${word}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? word : many}`;
+export const plural = (count: number, word: string, many = `${word}s`) =>
+  `${count.toLocaleString("en-US")} ${count === 1 ? word : many}`;

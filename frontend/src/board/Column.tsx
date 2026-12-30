@@ -1,5 +1,8 @@
 import { useDroppable } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
 import { memo } from "react";
 import type { Deal, Stage } from "../api/queries";
@@ -20,22 +23,39 @@ type Props = {
   onOpen: (id: number) => void;
 };
 
-export const Column = memo(function Column({ stage, ids, deals, counted, onAdd, onOpen }: Props) {
+export const Column = memo(function Column({
+  stage,
+  ids,
+  deals,
+  counted,
+  onAdd,
+  onOpen,
+}: Props) {
   // The whole height of the column accepts a drop, so an empty one does too
   const { setNodeRef } = useDroppable({ id: stage });
   const { count, value, expected } = totals(counted);
   const place = STAGES.indexOf(stage);
 
   return (
-    <section aria-label={stage} className={cn("flex min-w-0 flex-col", place < 5 && "pr-2.5")}>
+    <section
+      aria-label={stage}
+      className={cn("flex min-w-0 flex-col", place < 5 && "pr-2.5")}
+    >
       <h2
         data-end={place === 0 ? "first" : place === 5 ? "last" : undefined}
-        className={cn("band-shape h-[46px] text-[19px] font-bold", STAGE_COLORS[stage].fill, STAGE_COLORS[stage].text, place < 5 && "-mr-6")}
+        className={cn(
+          "band-shape h-[46px] text-[19px] font-bold",
+          STAGE_COLORS[stage].fill,
+          STAGE_COLORS[stage].text,
+          place < 5 && "-mr-6",
+        )}
       >
         {stage}
       </h2>
       <div className="px-1 py-2.5 text-[13px] text-quiet">
-        <p className="num text-[19px] leading-[1.3] font-semibold text-ink">{money(value)}</p>
+        <p className="num text-[19px] leading-[1.3] font-semibold text-ink">
+          {money(value)}
+        </p>
         <p>
           Expected <span className="num text-ink">{money(expected)}</span>
         </p>
@@ -54,10 +74,16 @@ export const Column = memo(function Column({ stage, ids, deals, counted, onAdd, 
         Add deal
       </button>
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ul ref={setNodeRef} className="min-h-[120px] flex-1" aria-label={`${stage} deals`}>
+        <ul
+          ref={setNodeRef}
+          className="min-h-[120px] flex-1"
+          aria-label={`${stage} deals`}
+        >
           {ids.map((id) => {
             const deal = deals.get(id);
-            return deal && <SortableCard key={id} deal={deal} onOpen={onOpen} />;
+            return (
+              deal && <SortableCard key={id} deal={deal} onOpen={onOpen} />
+            );
           })}
         </ul>
       </SortableContext>

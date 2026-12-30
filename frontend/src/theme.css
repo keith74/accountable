@@ -126,12 +126,25 @@
   display: flex;
   align-items: center;
   padding-left: 30px;
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%, 16px 50%);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 16px) 0,
+    100% 50%,
+    calc(100% - 16px) 100%,
+    0 100%,
+    16px 50%
+  );
 
   &[data-end="first"] {
     padding-left: 14px;
     border-radius: 10px 0 0 10px;
-    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
+    clip-path: polygon(
+      0 0,
+      calc(100% - 16px) 0,
+      100% 50%,
+      calc(100% - 16px) 100%,
+      0 100%
+    );
   }
   &[data-end="last"] {
     border-radius: 0 10px 10px 0;

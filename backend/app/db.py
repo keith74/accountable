@@ -56,7 +56,11 @@ contacts = Table(
     Column("email", String),
     Column("phone", String),
     Column("job_title", String),
-    Column("organization_id", ForeignKey("organizations.id", ondelete="SET NULL"), index=True),
+    Column(
+        "organization_id",
+        ForeignKey("organizations.id", ondelete="SET NULL"),
+        index=True,
+    ),
     Column("status", String, nullable=False),
     created_at(),
 )
@@ -66,8 +70,18 @@ deals = Table(
     metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String, nullable=False),
-    Column("organization_id", ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True),
-    Column("contact_id", ForeignKey("contacts.id", ondelete="RESTRICT"), nullable=False, index=True),
+    Column(
+        "organization_id",
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    ),
+    Column(
+        "contact_id",
+        ForeignKey("contacts.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    ),
     Column("stage", String, nullable=False, index=True),
     Column("value", BigInteger, nullable=False),
     Column("probability", Integer, nullable=False),
@@ -78,7 +92,9 @@ deals = Table(
     created_at(),
 )
 
-_contact_id = Column("contact_id", ForeignKey("contacts.id", ondelete="CASCADE"), index=True)
+_contact_id = Column(
+    "contact_id", ForeignKey("contacts.id", ondelete="CASCADE"), index=True
+)
 _deal_id = Column("deal_id", ForeignKey("deals.id", ondelete="CASCADE"), index=True)
 
 activities = Table(

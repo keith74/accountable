@@ -20,14 +20,24 @@ async def lifespan(app: FastAPI):
     app.state.engine.dispose()
 
 
-app = FastAPI(title="Accountable", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(
+    title="Accountable",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 # Refusing other host names stops a web page elsewhere from reaching the app by pointing its own name at this computer
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 
-def error(status: int, message: str, fields: dict | None = None, deals: list | None = None) -> JSONResponse:
-    return JSONResponse({"message": message, "fields": fields or {}, "deals": deals or []}, status)
+def error(
+    status: int, message: str, fields: dict | None = None, deals: list | None = None
+) -> JSONResponse:
+    return JSONResponse(
+        {"message": message, "fields": fields or {}, "deals": deals or []}, status
+    )
 
 
 @app.exception_handler(Problem)
@@ -41,12 +51,23 @@ def on_wrong_fields(request: Request, wrong: RequestValidationError):
     for item in wrong.errors():
         if len(item["loc"]) > 1:
             fields.setdefault(str(item["loc"][-1]), message_for(item))
-    return error(422, "Check the highlighted fields and try again." if fields else "This request isn't one the app understands.", fields)
+    return error(
+        422,
+        "Check the highlighted fields and try again."
+        if fields
+        else "This request isn't one the app understands.",
+        fields,
+    )
 
 
 @app.exception_handler(HTTPException)
 def on_http_error(request: Request, problem: HTTPException):
-    return error(problem.status_code, "There's nothing at this address." if problem.status_code == 404 else str(problem.detail))
+    return error(
+        problem.status_code,
+        "There's nothing at this address."
+        if problem.status_code == 404
+        else str(problem.detail),
+    )
 
 
 @app.exception_handler(Exception)
@@ -59,7 +80,11 @@ def meta():
     return {
         "today": rules.today().isoformat(),
         "stages": [
-            {"name": stage, "usual_probability": rules.USUAL_PROBABILITY[stage], "open": rules.is_open(stage)}
+            {
+                "name": stage,
+                "usual_probability": rules.USUAL_PROBABILITY[stage],
+                "open": rules.is_open(stage),
+            }
             for stage in rules.STAGES
         ],
     }

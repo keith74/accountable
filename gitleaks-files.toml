@@ -1,0 +1,10 @@
+# For the scan of the files on disk. The scan of git's history doesn't use this, so a .env that was committed is still found.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Git-ignored: the .env, and what's installed or generated"
+paths = [
+  '''^\.env$''',
+  '''(^|/)(node_modules|\.venv|\.git|dist|coverage|test-results|playwright-report|__pycache__|\.[a-z]+_cache)/''',
+]

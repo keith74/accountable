@@ -12,14 +12,26 @@ const MIDDLE = TOP + TALL / 2;
 /** The value that reached each stage. Each one is as tall as its value, and narrows into the next. */
 export function Funnel({ steps }: { steps: DashboardData["funnel"] }) {
   const whole = steps[0]?.value ?? 0;
-  if (!whole) return <p className="py-10 text-quiet">Nothing here yet. It fills in as your deals move along the pipeline.</p>;
+  if (!whole)
+    return (
+      <p className="py-10 text-quiet">
+        Nothing here yet. It fills in as your deals move along the pipeline.
+      </p>
+    );
 
   const wide = WIDTH / steps.length;
   // Never so thin that it can't be seen
-  const half = (value: number) => (value ? Math.max(1.5, ((value / whole) * TALL) / 2) : 0.5);
+  const half = (value: number) =>
+    value ? Math.max(1.5, ((value / whole) * TALL) / 2) : 0.5;
 
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width="100%" aria-label="Value that reached each stage" role="group" data-chart="funnel">
+    <svg
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      width="100%"
+      aria-label="Value that reached each stage"
+      role="group"
+      data-chart="funnel"
+    >
       {steps.map(({ stage, value }, index) => {
         const share = Math.round((value / whole) * 100);
         const here = half(value);
@@ -32,19 +44,37 @@ export function Funnel({ steps }: { steps: DashboardData["funnel"] }) {
           <Tooltip key={stage} text={exact}>
             <g tabIndex={0} role="img" aria-label={exact}>
               {/* The whole strip can be pointed at, however thin its shape is */}
-              <rect x={left} y={0} width={wide} height={HEIGHT} fill="transparent" />
+              <rect
+                x={left}
+                y={0}
+                width={wide}
+                height={HEIGHT}
+                fill="transparent"
+              />
               <path
                 fill={stageFill(stage)}
                 d={`M${left} ${MIDDLE - here}H${bend}C${bend + 22} ${MIDDLE - here} ${right - 14} ${MIDDLE - next} ${right} ${MIDDLE - next}V${MIDDLE + next}C${right - 14} ${MIDDLE + next} ${bend + 22} ${MIDDLE + here} ${bend} ${MIDDLE + here}H${left}Z`}
               />
-              <text x={left + 2} y={38} className="fill-ink text-[13px] font-semibold">
+              <text
+                x={left + 2}
+                y={38}
+                className="fill-ink text-[13px] font-semibold"
+              >
                 {stage}
               </text>
-              <text x={left + 2} y={TOP + TALL + 26} className="num fill-ink text-[15px] font-semibold">
+              <text
+                x={left + 2}
+                y={TOP + TALL + 26}
+                className="num fill-ink text-[15px] font-semibold"
+              >
                 {shortMoney(value)}
               </text>
               {index > 0 && (
-                <text x={left + 2} y={TOP + TALL + 44} className="num fill-quiet text-[11px]">
+                <text
+                  x={left + 2}
+                  y={TOP + TALL + 44}
+                  className="num fill-quiet text-[11px]"
+                >
                   {share}%
                 </text>
               )}

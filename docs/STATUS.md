@@ -9,6 +9,8 @@ The first change, the MVP, is built. Its intent and plan are in `docs/changes/mv
 - **Left to do:** the owner's own checks, under [By hand](changes/mvp/plan.md#by-hand) in the plan.
 - **Docs:** reorganized for future changes. `docs/spec.md` now describes the whole product as it stands today, and each change has its own folder in `docs/changes/`.
 
+- **Checks:** `npm run check` checks the formatting, lint, complexity, types, secrets, tests and unit test coverage. Everything it found is fixed.
+
 It has only been tested on Linux with Google Chrome.
 
 ## Using Accountable
@@ -63,6 +65,9 @@ Everything is in one file, `data/accountable.db`. Stop Accountable, then copy th
 
 ## For developers
 
+- `npm run check` runs every check and every test. Run it before calling work finished. It needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) as well as Google Chrome.
+- `npm run check:quick` runs all but the browser tests.
+- `npm run format` fixes the formatting.
 - `npm test` runs every test: types, backend, frontend, then the browser tests. The browser tests need Google Chrome.
 - `npm test -- unit` runs all but the browser tests.
 - `npm test -- e2e pipeline` runs one file of browser tests.

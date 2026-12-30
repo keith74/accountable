@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import Connection, Table, func, or_, select
+from sqlalchemy import Connection, Table, func, insert, or_, select
 
 from app import rules
 from app.db import activities, contacts, deals, organizations
@@ -15,10 +15,21 @@ def utc(time: datetime) -> str:
 
 
 def get_or_404(connection: Connection, table: Table, id: int, kind: str) -> dict:
-    row = connection.execute(select(table).where(table.c.id == id)).mappings().one_or_none()
+    row = (
+        connection.execute(select(table).where(table.c.id == id))
+        .mappings()
+        .one_or_none()
+    )
     if row is None:
         raise not_found(kind)
     return dict(row)
+
+
+def add_row(connection: Connection, table: Table, values: dict) -> int:
+    """Adds a row and returns its ID."""
+    return connection.execute(
+        insert(table).values(values).returning(table.c.id)
+    ).scalar_one()
 
 
 def list_organizations(connection: Connection, *where) -> list[dict]:
@@ -39,7 +50,7 @@ def list_organizations(connection: Connection, *where) -> list[dict]:
     )
     query = (
         select(
-            organizations.c["id", "name", "website", "industry", "notes"],
+            *organizations.c["id", "name", "website", "industry", "notes"],
             func.coalesce(people.c.contact_count, 0).label("contact_count"),
             func.coalesce(open_deals.c.open_deal_count, 0).label("open_deal_count"),
             func.coalesce(open_deals.c.open_value, 0).label("open_value"),
@@ -49,13 +60,18 @@ def list_organizations(connection: Connection, *where) -> list[dict]:
         .where(*where)
         .order_by(func.lower(organizations.c.name), organizations.c.id)
     )
-    return [{**row, "open_value": int(row["open_value"])} for row in connection.execute(query).mappings()]
+    return [
+        {**row, "open_value": int(row["open_value"])}
+        for row in connection.execute(query).mappings()
+    ]
 
 
 def list_contacts(connection: Connection, *where) -> list[dict]:
     query = (
         select(
-            contacts.c["id", "name", "email", "phone", "job_title", "status", "organization_id"],
+            *contacts.c[
+                "id", "name", "email", "phone", "job_title", "status", "organization_id"
+            ],
             organizations.c.name.label("organization_name"),
         )
         .outerjoin(organizations, organizations.c.id == contacts.c.organization_id)
@@ -104,7 +120,9 @@ def _deal(row, today: date) -> dict:
     }
 
 
-def timeline(connection: Connection, *where, order_by=None, limit: int | None = None) -> list[dict]:
+def timeline(
+    connection: Connection, *where, order_by=None, limit: int | None = None
+) -> list[dict]:
     """Activities, newest first unless another order is given.
 
     `deal` is set when the activity was logged on a deal, and `contact` is then the deal's main contact.
@@ -122,9 +140,17 @@ def timeline(connection: Connection, *where, order_by=None, limit: int | None = 
         .outerjoin(contacts, contacts.c.id == activities.c.contact_id)
         .outerjoin(deals, deals.c.id == activities.c.deal_id)
         .outerjoin(main_contact, main_contact.c.id == deals.c.contact_id)
-        .outerjoin(organizations, organizations.c.id == func.coalesce(main_contact.c.organization_id, contacts.c.organization_id))
+        .outerjoin(
+            organizations,
+            organizations.c.id
+            == func.coalesce(
+                main_contact.c.organization_id, contacts.c.organization_id
+            ),
+        )
         .where(*where)
-        .order_by(*(order_by or [activities.c.happened_at.desc(), activities.c.id.desc()]))
+        .order_by(
+            *(order_by or [activities.c.happened_at.desc(), activities.c.id.desc()])
+        )
         .limit(limit)
     )
     return [_entry(row) for row in connection.execute(query).mappings()]
@@ -152,28 +178,44 @@ def _entry(row) -> dict:
 
 def contact_timeline(connection: Connection, contact_id: int) -> list[dict]:
     """A contact's own entries, and those on the deals where they're the main contact."""
-    return timeline(connection, or_(activities.c.contact_id == contact_id, deals.c.contact_id == contact_id))
+    return timeline(
+        connection,
+        or_(activities.c.contact_id == contact_id, deals.c.contact_id == contact_id),
+    )
 
 
 def first_month(today: date) -> date:
     """The start of the 12 months on the dashboard: this month and the 11 before it."""
-    return date(today.year - 1, today.month + 1, 1) if today.month < 12 else date(today.year, 1, 1)
+    return (
+        date(today.year - 1, today.month + 1, 1)
+        if today.month < 12
+        else date(today.year, 1, 1)
+    )
 
 
 def won_revenue_on_dashboard(connection: Connection, *where) -> int:
     today = rules.today()
     query = select(func.coalesce(func.sum(deals.c.value), 0)).where(
-        deals.c.stage == "Won", deals.c.closed_on >= first_month(today), deals.c.closed_on <= today, *where
+        deals.c.stage == "Won",
+        deals.c.closed_on >= first_month(today),
+        deals.c.closed_on <= today,
+        *where,
     )
     return int(connection.execute(query).scalar_one())
 
 
 def count(connection: Connection, table: Table, *where) -> int:
-    return connection.execute(select(func.count()).select_from(table).where(*where)).scalar_one()
+    return connection.execute(
+        select(func.count()).select_from(table).where(*where)
+    ).scalar_one()
 
 
 def named_deals(connection: Connection, *where) -> list[dict]:
-    query = select(deals.c["id", "name"]).where(*where).order_by(func.lower(deals.c.name), deals.c.id)
+    query = (
+        select(*deals.c["id", "name"])
+        .where(*where)
+        .order_by(func.lower(deals.c.name), deals.c.id)
+    )
     return [dict(row) for row in connection.execute(query).mappings()]
 
 

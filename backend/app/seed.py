@@ -11,7 +11,15 @@ from datetime import UTC, date, datetime, time, timedelta
 from sqlalchemy import Connection, delete, insert, update
 
 from app import queries, rules
-from app.db import activities, contacts, database_path, deals, metadata, open_database, organizations
+from app.db import (
+    activities,
+    contacts,
+    database_path,
+    deals,
+    metadata,
+    open_database,
+    organizations,
+)
 
 # name, industry, notes
 ORGANIZATIONS = [
@@ -253,26 +261,34 @@ def fill(connection: Connection) -> None:
 
     organization_ids = {}
     for name, industry, notes in ORGANIZATIONS:
-        organization_ids[name] = connection.execute(
-            insert(organizations).values(
-                name=name, industry=industry, notes=notes, website=f"https://{_slug(name)}.example.com", created_at=long_ago
-            )
-        ).inserted_primary_key[0]
+        organization_ids[name] = queries.add_row(
+            connection,
+            organizations,
+            {
+                "name": name,
+                "industry": industry,
+                "notes": notes,
+                "website": f"https://{_slug(name)}.example.com",
+                "created_at": long_ago,
+            },
+        )
 
     contact_ids, contact_organizations = {}, {}
     for number, (name, job_title, organization, status) in enumerate(CONTACTS):
         domain = f"{_slug(organization)}.example.com" if organization else "example.com"
-        contact_ids[name] = connection.execute(
-            insert(contacts).values(
-                name=name,
-                job_title=job_title,
-                email=f"{name.lower().replace(' ', '.')}@{domain}",
-                phone=f"({200 + number * 7}) 555-01{number:02}",
-                organization_id=organization_ids.get(organization),
-                status=status,
-                created_at=long_ago,
-            )
-        ).inserted_primary_key[0]
+        contact_ids[name] = queries.add_row(
+            connection,
+            contacts,
+            {
+                "name": name,
+                "job_title": job_title,
+                "email": f"{name.lower().replace(' ', '.')}@{domain}",
+                "phone": f"({200 + number * 7}) 555-01{number:02}",
+                "organization_id": organization_ids.get(organization),
+                "status": status,
+                "created_at": long_ago,
+            },
+        )
         contact_organizations[name] = organization_ids.get(organization)
 
     deal_ids = {}
@@ -280,45 +296,87 @@ def fill(connection: Connection) -> None:
     def add_deal(name, contact, value, path, dates, expected, probability=None) -> None:
         """Adds a deal at the first stage on its path, then takes it through the rest on the given dates."""
         rules.make_room_at_top(connection, path[0])
-        id = connection.execute(
-            insert(deals).values(
-                name=name,
-                organization_id=contact_organizations[contact],
-                contact_id=contact_ids[contact],
-                stage=path[0],
-                value=value,
-                probability=rules.USUAL_PROBABILITY[path[0]],
-                expected_close_date=expected,
-                position=0,
-                created_at=at(dates[0], 0),
-            )
-        ).inserted_primary_key[0]
+        id = queries.add_row(
+            connection,
+            deals,
+            {
+                "name": name,
+                "organization_id": contact_organizations[contact],
+                "contact_id": contact_ids[contact],
+                "stage": path[0],
+                "value": value,
+                "probability": rules.USUAL_PROBABILITY[path[0]],
+                "expected_close_date": expected,
+                "position": 0,
+                "created_at": at(dates[0], 0),
+            },
+        )
         deal_ids[name] = id
         for step, (stage, day) in enumerate(zip(path[1:], dates[1:], strict=True)):
             deal = queries.get_or_404(connection, deals, id, "deal")
-            rules.change_stage(connection, deal, stage, day, at(day, id * 53 + step * 7))
+            rules.change_stage(
+                connection, deal, stage, day, at(day, id * 53 + step * 7)
+            )
         if probability is not None:
-            connection.execute(update(deals).where(deals.c.id == id).values(probability=probability))
+            connection.execute(
+                update(deals).where(deals.c.id == id).values(probability=probability)
+            )
 
     # Each new deal goes to the top of its column, so adding them in reverse leaves them in the order written above
     for name, contact, value, days_ago, path in reversed(
-        [(name, contact, value, days, [*_steps(start, last), "Lost"]) for name, contact, value, start, last, days in LOST_DEALS]
+        [
+            (name, contact, value, days, [*_steps(start, last), "Lost"])
+            for name, contact, value, start, last, days in LOST_DEALS
+        ]
     ):
         lost_on = today - timedelta(days=days_ago)
-        add_deal(name, contact, value, path, _dates_before(lost_on, path), lost_on + timedelta(days=12))
+        add_deal(
+            name,
+            contact,
+            value,
+            path,
+            _dates_before(lost_on, path),
+            lost_on + timedelta(days=12),
+        )
 
     for name, contact, value, start, months_ago, day_of_month in reversed(WON_DEALS):
         won_on = _day_in_month(today, months_ago, day_of_month)
         path = [*_steps(start, "Negotiation"), "Won"]
-        add_deal(name, contact, value, path, _dates_before(won_on, path), won_on + timedelta(days=5))
+        add_deal(
+            name,
+            contact,
+            value,
+            path,
+            _dates_before(won_on, path),
+            won_on + timedelta(days=5),
+        )
 
-    for name, contact, value, start, stage, days, probability, days_at_stage in reversed(OPEN_DEALS):
+    for (
+        name,
+        contact,
+        value,
+        start,
+        stage,
+        days,
+        probability,
+        days_at_stage,
+    ) in reversed(OPEN_DEALS):
         path = _steps(start, stage)
         reached = today - timedelta(days=days_at_stage)
-        add_deal(name, contact, value, path, _dates_before(reached, path), today + timedelta(days=days), probability)
+        add_deal(
+            name,
+            contact,
+            value,
+            path,
+            _dates_before(reached, path),
+            today + timedelta(days=days),
+            probability,
+        )
 
     for is_done, entries in [(True, HISTORY), (False, FOLLOW_UPS)]:
-        for number, (kind, about, days_ago, description, follow_up_in) in enumerate(entries):
+        for number, (kind, about, days_ago, description, follow_up_in) in enumerate(
+            entries
+        ):
             connection.execute(
                 insert(activities).values(
                     type=kind,
@@ -326,7 +384,9 @@ def fill(connection: Connection) -> None:
                     deal_id=deal_ids.get(about),
                     description=description,
                     happened_at=at(today - timedelta(days=days_ago), number * 47),
-                    follow_up_on=None if follow_up_in is None else today + timedelta(days=follow_up_in),
+                    follow_up_on=None
+                    if follow_up_in is None
+                    else today + timedelta(days=follow_up_in),
                     follow_up_done=is_done and follow_up_in is not None,
                 )
             )
@@ -337,12 +397,16 @@ def _slug(name: str) -> str:
 
 
 def _steps(start: str, last: str) -> list[str]:
-    return rules.OPEN_STAGES[rules.OPEN_STAGES.index(start) : rules.OPEN_STAGES.index(last) + 1]
+    return rules.OPEN_STAGES[
+        rules.OPEN_STAGES.index(start) : rules.OPEN_STAGES.index(last) + 1
+    ]
 
 
 def _dates_before(last: date, path: list[str]) -> list[date]:
     """A date for each step on the path, 11 days apart and ending on the last one."""
-    return [last - timedelta(days=11 * (len(path) - 1 - step)) for step in range(len(path))]
+    return [
+        last - timedelta(days=11 * (len(path) - 1 - step)) for step in range(len(path))
+    ]
 
 
 def _day_in_month(today: date, months_ago: int, day: int) -> date:
@@ -361,17 +425,27 @@ def clear(connection: Connection) -> None:
 
 
 def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="npm run seed --", description="Resets the database to the sample data.")
-    parser.add_argument("--empty", action="store_true", help="leave the database empty, to start with your own data")
+    parser = argparse.ArgumentParser(
+        prog="npm run seed --", description="Resets the database to the sample data."
+    )
+    parser.add_argument(
+        "--empty",
+        action="store_true",
+        help="leave the database empty, to start with your own data",
+    )
     parser.add_argument("--yes", action="store_true", help=argparse.SUPPRESS)
     options = parser.parse_args(arguments)
 
     path = database_path()
-    result = "The app is now empty." if options.empty else "The app now has the sample data."
+    result = (
+        "The app is now empty." if options.empty else "The app now has the sample data."
+    )
 
     if not path.exists():
         # Nothing to lose, so nothing to ask
-        open_database(path, (lambda connection: None) if options.empty else fill).dispose()
+        open_database(
+            path, (lambda connection: None) if options.empty else fill
+        ).dispose()
         print(result)
         return 0
 
@@ -381,12 +455,22 @@ def main(arguments: list[str] | None = None) -> int:
             with engine.begin() as connection:
                 counts = [
                     queries.plural(queries.count(connection, table), word)
-                    for table, word in [(organizations, "organization"), (contacts, "contact"), (deals, "deal")]
+                    for table, word in [
+                        (organizations, "organization"),
+                        (contacts, "contact"),
+                        (deals, "deal"),
+                    ]
                 ]
                 number = queries.count(connection, activities)
             print(f"This erases everything in {path}:")
-            print(f"  {', '.join(counts)} and {number:,} {'activity' if number == 1 else 'activities'}.")
-            print("It leaves the app empty." if options.empty else "It puts the sample data in their place.")
+            print(
+                f"  {', '.join(counts)} and {number:,} {'activity' if number == 1 else 'activities'}."
+            )
+            print(
+                "It leaves the app empty."
+                if options.empty
+                else "It puts the sample data in their place."
+            )
             print("This can't be undone.")
             try:
                 answer = input("Type yes to go ahead: ")

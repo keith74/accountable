@@ -4,12 +4,22 @@ import { expect, test, vi } from "vitest";
 import { render } from "../test/render";
 import { type Column, DataTable } from "./DataTable";
 
-type Row = { id: number; name: string; town: string | null; stage: string; value: number };
+type Row = {
+  id: number;
+  name: string;
+  town: string | null;
+  stage: string;
+  value: number;
+};
 
 const COLUMNS: Column<Row>[] = [
   { name: "Name", value: (row) => row.name },
   { name: "Town", value: (row) => row.town },
-  { name: "Stage", value: (row) => row.stage, order: ["New", "Qualified", "Won"] },
+  {
+    name: "Stage",
+    value: (row) => row.stage,
+    order: ["New", "Qualified", "Won"],
+  },
   { name: "Value", value: (row) => row.value, search: false },
 ];
 
@@ -22,20 +32,36 @@ const ROWS: Row[] = [
 ];
 
 const show = (rows = ROWS, more = {}) =>
-  render(<DataTable noun="fruit" rows={rows} columns={COLUMNS} sortedBy="Name" onEdit={() => {}} onDelete={() => {}} {...more} />);
+  render(
+    <DataTable
+      noun="fruit"
+      rows={rows}
+      columns={COLUMNS}
+      sortedBy="Name"
+      onEdit={() => {}}
+      onDelete={() => {}}
+      {...more}
+    />,
+  );
 const names = () =>
   screen
     .getAllByRole("row")
     .slice(1)
     .map((row) => within(row).getAllByRole("cell")[0]!.textContent);
 const heading = (name: string) => screen.getByRole("button", { name });
-const search = (text: string) => userEvent.type(screen.getByRole("searchbox"), text);
+const search = (text: string) =>
+  userEvent.type(screen.getByRole("searchbox"), text);
 
 test("starts sorted, ignoring case, and says which column and direction", () => {
   show();
   expect(names()).toEqual(["Apple", "banana", "cherry", "Date"]);
-  expect(screen.getByRole("columnheader", { name: "Name" })).toHaveAttribute("aria-sort", "ascending");
-  expect(screen.getByRole("columnheader", { name: "Town" })).not.toHaveAttribute("aria-sort");
+  expect(screen.getByRole("columnheader", { name: "Name" })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  expect(
+    screen.getByRole("columnheader", { name: "Town" }),
+  ).not.toHaveAttribute("aria-sort");
 });
 
 test("a heading sorts, then reverses, and never stops sorting", async () => {
@@ -85,7 +111,13 @@ test("search finds any part of any text column, ignoring case", async () => {
 });
 
 test("50 rows a page, and a search or a sort goes back to the first one", async () => {
-  const many = Array.from({ length: 120 }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}`, town: "Hull", stage: "New", value: i }));
+  const many = Array.from({ length: 120 }, (_, i) => ({
+    id: i + 1,
+    name: `Row ${i + 1}`,
+    town: "Hull",
+    stage: "New",
+    value: i,
+  }));
   show(many);
   expect(names()).toHaveLength(50);
   expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();

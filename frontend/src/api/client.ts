@@ -8,7 +8,12 @@ export class ApiError extends Error {
   fields: Record<string, string>;
   deals: LinkedDeal[];
 
-  constructor(message: string, status = 0, fields: Record<string, string> = {}, deals: LinkedDeal[] = []) {
+  constructor(
+    message: string,
+    status = 0,
+    fields: Record<string, string> = {},
+    deals: LinkedDeal[] = [],
+  ) {
     super(message);
     this.status = status;
     this.fields = fields;
@@ -16,16 +21,22 @@ export class ApiError extends Error {
   }
 }
 
-const unreachable = () => new ApiError("Can't reach Accountable. Check that it's still running.");
+const unreachable = () =>
+  new ApiError("Can't reach Accountable. Check that it's still running.");
 
 /** Every request goes through here. */
-export async function request<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+export async function request<T>(
+  method: "GET" | "POST" | "PATCH" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<T> {
   let reply: Response;
   let data: unknown;
   try {
     reply = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers:
+        body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (reply.status === 204) return undefined as T;

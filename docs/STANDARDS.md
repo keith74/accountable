@@ -16,7 +16,7 @@ Accountable is a small project. When there's a choice, pick the simpler option.
 - Keep each function to one job, and return early to avoid deep nesting.
 - Give numbers and text with a special meaning a name.
 - Comments explain why, not what. If code needs a comment to say what it does, make the code clearer first.
-- Match the style of the code around it.
+- Match the style of the code around it. `npm run format` does the formatting.
 
 ## Python
 
@@ -47,4 +47,4 @@ Accountable is a small project. When there's a choice, pick the simpler option.
 ## Changes
 
 - Keep each change small and about one thing. Leave unrelated code alone.
-- Code is finished when `npm test` passes and the docs match it.
+- Code is finished when `npm run check` passes and the docs match it.

@@ -15,11 +15,22 @@ type Props<Values extends FieldValues> = {
   onClose: () => void;
   /** What the backend calls a field, if it isn't what the form calls it */
   fieldNames?: Record<string, Path<Values>>;
+  /** The field to start typing in, if it isn't the first thing in the dialog */
+  startAt?: Path<Values>;
   children: ReactNode;
 };
 
 /** The dialog every form is in. It asks before losing changes, and shows what went wrong with a save. */
-export function FormDialog<Values extends FieldValues>({ title, form, submitLabel, save, onClose, fieldNames = {}, children }: Props<Values>) {
+export function FormDialog<Values extends FieldValues>({
+  title,
+  form,
+  submitLabel,
+  save,
+  onClose,
+  fieldNames = {},
+  startAt,
+  children,
+}: Props<Values>) {
   const [problem, setProblem] = useState<ApiError | null>(null);
   const [asking, setAsking] = useState(false);
   const { isDirty, isSubmitting } = form.formState;
@@ -40,12 +51,19 @@ export function FormDialog<Values extends FieldValues>({ title, form, submitLabe
       } catch (error) {
         if (!(error instanceof ApiError)) throw error;
         const names = Object.keys(error.fields);
-        const known = names.filter((name) => (fieldNames[name] ?? name) in form.getValues());
+        const known = names.filter(
+          (name) => (fieldNames[name] ?? name) in form.getValues(),
+        );
         known.forEach((name, index) =>
-          form.setError((fieldNames[name] ?? name) as Path<Values>, { message: error.fields[name] }, { shouldFocus: index === 0 }),
+          form.setError(
+            (fieldNames[name] ?? name) as Path<Values>,
+            { message: error.fields[name] },
+            { shouldFocus: index === 0 },
+          ),
         );
         // Beside the field is enough, unless there's more to say
-        if (!known.length || known.length < names.length || error.deals.length) setProblem(error);
+        if (!known.length || known.length < names.length || error.deals.length)
+          setProblem(error);
         return;
       }
       onClose();
@@ -53,7 +71,11 @@ export function FormDialog<Values extends FieldValues>({ title, form, submitLabe
   };
 
   return (
-    <Dialog title={title} onClose={close}>
+    <Dialog
+      title={title}
+      onClose={close}
+      onStart={startAt && (() => form.setFocus(startAt))}
+    >
       <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-4">
         {children}
         {problem && (
@@ -96,7 +118,11 @@ export function DealLinks({ deals }: { deals: LinkedDeal[] }) {
     <ul className="mt-2 grid max-h-[180px] gap-1 overflow-y-auto">
       {deals.map((deal) => (
         <li key={deal.id}>
-          <Link to={`/deals/${deal.id}`} target="_blank" className="font-semibold text-ink underline underline-offset-3">
+          <Link
+            to={`/deals/${deal.id}`}
+            target="_blank"
+            className="font-semibold text-ink underline underline-offset-3"
+          >
             {deal.name}
             <span className="sr-only"> (opens in a new tab)</span>
           </Link>
@@ -118,20 +144,37 @@ export function Field({
   optional?: boolean;
   hint?: ReactNode;
   error?: string;
-  children: (props: { id: string; "aria-invalid": boolean; "aria-describedby"?: string }) => ReactNode;
+  children: (props: {
+    id: string;
+    "aria-invalid": boolean;
+    "aria-describedby"?: string;
+  }) => ReactNode;
 }) {
   const id = useId();
   const note = error ?? hint;
-  const props = { id, "aria-invalid": !!error, "aria-describedby": note ? `${id}-note` : undefined };
+  const props = {
+    id,
+    "aria-invalid": !!error,
+    "aria-describedby": note ? `${id}-note` : undefined,
+  };
   return (
     <div className="grid min-w-0 content-start gap-1.5">
       <label htmlFor={id} className="font-medium">
         {label}
-        {optional && <span className="font-normal text-quiet"> (optional)</span>}
+        {optional && (
+          <span className="font-normal text-quiet"> (optional)</span>
+        )}
       </label>
       {children(props)}
       {note && (
-        <p id={`${id}-note`} className={error ? "text-[13px] font-medium text-alert-dark" : "text-[13px] text-quiet"}>
+        <p
+          id={`${id}-note`}
+          className={
+            error
+              ? "text-[13px] font-medium text-alert-dark"
+              : "text-[13px] text-quiet"
+          }
+        >
           {note}
         </p>
       )}

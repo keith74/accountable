@@ -22,24 +22,34 @@ class Started {
       cwd: ROOT,
       // Its own process group, so that it can be stopped the way Ctrl+C does it
       detached: true,
-      env: { ...process.env, ACCOUNTABLE_DB: path.join(folder, "new", "test.db"), ACCOUNTABLE_WEB_PORT: String(WEB), ACCOUNTABLE_API_PORT: String(API) },
+      env: {
+        ...process.env,
+        ACCOUNTABLE_DB: path.join(folder, "new", "test.db"),
+        ACCOUNTABLE_WEB_PORT: String(WEB),
+        ACCOUNTABLE_API_PORT: String(API),
+      },
     });
-    for (const stream of [this.program.stdout!, this.program.stderr!]) stream.on("data", (text) => (this.output += text));
+    for (const stream of [this.program.stdout!, this.program.stderr!])
+      stream.on("data", (text) => (this.output += text));
   }
 
   async ready() {
-    await expect.poll(() => this.output, { timeout: 30_000 }).toContain(`Accountable is running. Open ${url} in your browser.`);
+    await expect
+      .poll(() => this.output, { timeout: 30_000 })
+      .toContain(`Accountable is running. Open ${url} in your browser.`);
   }
 
   async pressCtrlC() {
-    if (this.program.exitCode !== null || this.program.signalCode !== null) return;
+    if (this.program.exitCode !== null || this.program.signalCode !== null)
+      return;
     const gone = once(this.program, "exit");
     process.kill(-this.program.pid!, "SIGINT");
     await gone;
   }
 }
 
-const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+const heading = (page: Page, name: string) =>
+  page.getByRole("heading", { level: 1, name, exact: true });
 
 plainTest.describe("npm run dev", () => {
   plainTest.describe.configure({ mode: "serial", timeout: 60_000 });
@@ -72,43 +82,66 @@ plainTest.describe("npm run dev", () => {
     }
   });
 
-  plainTest("each section and record opens from its own address, and Back works", async ({ page }) => {
-    for (const [address, name] of [["/", "Dashboard"], ["/organizations", "Organizations"], ["/contacts", "Contacts"], ["/deals", "Deals"], ["/pipeline", "Pipeline"]] as const) {
-      await page.goto(url + address);
-      await expect(heading(page, name)).toBeVisible();
-    }
-    await page.goto(`${url}/deals`);
-    await page.getByRole("link", { name: "Clinic signs" }).click();
-    await expect(heading(page, "Clinic signs")).toBeVisible();
-    await page.reload();
-    await expect(heading(page, "Clinic signs")).toBeVisible();
-    await page.getByRole("link", { name: "Alder Veterinary" }).click();
-    await expect(heading(page, "Alder Veterinary")).toBeVisible();
-    await page.goBack();
-    await expect(heading(page, "Clinic signs")).toBeVisible();
-    await page.goBack();
-    await expect(heading(page, "Deals")).toBeVisible();
-  });
+  plainTest(
+    "each section and record opens from its own address, and Back works",
+    async ({ page }) => {
+      for (const [address, name] of [
+        ["/", "Dashboard"],
+        ["/organizations", "Organizations"],
+        ["/contacts", "Contacts"],
+        ["/deals", "Deals"],
+        ["/pipeline", "Pipeline"],
+      ] as const) {
+        await page.goto(url + address);
+        await expect(heading(page, name)).toBeVisible();
+      }
+      await page.goto(`${url}/deals`);
+      await page.getByRole("link", { name: "Clinic signs" }).click();
+      await expect(heading(page, "Clinic signs")).toBeVisible();
+      await page.reload();
+      await expect(heading(page, "Clinic signs")).toBeVisible();
+      await page.getByRole("link", { name: "Alder Veterinary" }).click();
+      await expect(heading(page, "Alder Veterinary")).toBeVisible();
+      await page.goBack();
+      await expect(heading(page, "Clinic signs")).toBeVisible();
+      await page.goBack();
+      await expect(heading(page, "Deals")).toBeVisible();
+    },
+  );
 
-  plainTest("a deleted record's address says it no longer exists", async ({ page, allowErrors }) => {
-    allowErrors(/404/);
-    const reply = await fetch(`http://127.0.0.1:${API}/api/organizations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"name":"Short lived"}' });
-    const { id } = (await reply.json()) as { id: number };
-    await page.goto(`${url}/organizations/${id}`);
-    await expect(heading(page, "Short lived")).toBeVisible();
-    await page.getByRole("button", { name: "Delete" }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-    await expect(heading(page, "Organizations")).toBeVisible();
-    await page.goto(`${url}/organizations/${id}`);
-    await expect(page.getByRole("alert")).toContainText("This organization doesn't exist. It may have been deleted.");
-  });
+  plainTest(
+    "a deleted record's address says it no longer exists",
+    async ({ page, allowErrors }) => {
+      allowErrors(/404/);
+      const reply = await fetch(`http://127.0.0.1:${API}/api/organizations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: '{"name":"Short lived"}',
+      });
+      const { id } = (await reply.json()) as { id: number };
+      await page.goto(`${url}/organizations/${id}`);
+      await expect(heading(page, "Short lived")).toBeVisible();
+      await page.getByRole("button", { name: "Delete" }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Delete" })
+        .click();
+      await expect(heading(page, "Organizations")).toBeVisible();
+      await page.goto(`${url}/organizations/${id}`);
+      await expect(page.getByRole("alert")).toContainText(
+        "This organization doesn't exist. It may have been deleted.",
+      );
+    },
+  );
 
   plainTest("a taken port stops it with a clear message", async () => {
     // The first copy is still using these ports
     const second = new Started(folder);
     const [code] = await once(second.program, "exit");
     expect(code).toBe(1);
-    expect(second.output).toContain(`Port ${WEB} is already in use, so Accountable can't start.`);
+    expect(second.output).toContain(
+      `Port ${WEB} is already in use, so Accountable can't start.`,
+    );
 
     // The backend's port, taken by something else
     await app.pressCtrlC();
@@ -122,43 +155,79 @@ plainTest.describe("npm run dev", () => {
     await app.ready();
   });
 
-  plainTest("changes, including a card's place, are still there after a restart", async ({ page }) => {
-    const names = () => page.getByRole("region", { name: "New", exact: true }).getByRole("heading", { level: 3 }).allTextContents();
-    await page.goto(`${url}/pipeline`);
-    await expect.poll(names).toEqual(["Window displays", "Seasonal shop signs", "Yard gate signs", "Reading nook"]);
-    await page.locator("[data-card]").filter({ hasText: "Window displays" }).focus();
-    for (const key of ["Space", "ArrowDown", "ArrowDown"]) {
-      await page.keyboard.press(key);
-      await page.waitForTimeout(280);
+  plainTest(
+    "changes, including a card's place, are still there after a restart",
+    async ({ page }) => {
+      const names = () =>
+        page
+          .getByRole("region", { name: "New", exact: true })
+          .getByRole("heading", { level: 3 })
+          .allTextContents();
+      await page.goto(`${url}/pipeline`);
+      await expect
+        .poll(names)
+        .toEqual([
+          "Window displays",
+          "Seasonal shop signs",
+          "Yard gate signs",
+          "Reading nook",
+        ]);
+      await page
+        .locator("[data-card]")
+        .filter({ hasText: "Window displays" })
+        .focus();
+      for (const key of ["Space", "ArrowDown", "ArrowDown"]) {
+        await page.keyboard.press(key);
+        await page.waitForTimeout(280);
+      }
+      const saved = page.waitForResponse(/\/move$/);
+      await page.keyboard.press("Space");
+      expect((await saved).ok()).toBe(true);
+      await expect
+        .poll(names)
+        .toEqual([
+          "Seasonal shop signs",
+          "Yard gate signs",
+          "Window displays",
+          "Reading nook",
+        ]);
+      // Nothing should be asking for data while it's stopped
+      await page.goto("about:blank");
+
+      await app.pressCtrlC();
+      app = new Started(folder);
+      await app.ready();
+      await page.goto(`${url}/pipeline`);
+      await expect
+        .poll(names)
+        .toEqual([
+          "Seasonal shop signs",
+          "Yard gate signs",
+          "Window displays",
+          "Reading nook",
+        ]);
+    },
+  );
+});
+
+plainTest(
+  "stopping the backend shows the failed state, and Retry works once it's back",
+  async ({ page, allowErrors }) => {
+    plainTest.setTimeout(60_000);
+    allowErrors(/50\d|Failed to load resource/);
+    const app = new AppCopy(5291, 8191);
+    try {
+      await app.start();
+      await app.stopBackend();
+      await page.goto(`${app.url}/contacts`);
+      await expect(page.getByRole("alert")).toContainText("This didn't load");
+      await app.startBackend();
+      await page.getByRole("button", { name: "Retry" }).click();
+      await expect(
+        page.getByRole("link", { name: "Ines Duarte" }),
+      ).toBeVisible();
+    } finally {
+      await app.close();
     }
-    const saved = page.waitForResponse(/\/move$/);
-    await page.keyboard.press("Space");
-    expect((await saved).ok()).toBe(true);
-    await expect.poll(names).toEqual(["Seasonal shop signs", "Yard gate signs", "Window displays", "Reading nook"]);
-    // Nothing should be asking for data while it's stopped
-    await page.goto("about:blank");
-
-    await app.pressCtrlC();
-    app = new Started(folder);
-    await app.ready();
-    await page.goto(`${url}/pipeline`);
-    await expect.poll(names).toEqual(["Seasonal shop signs", "Yard gate signs", "Window displays", "Reading nook"]);
-  });
-});
-
-plainTest("stopping the backend shows the failed state, and Retry works once it's back", async ({ page, allowErrors }) => {
-  plainTest.setTimeout(60_000);
-  allowErrors(/50\d|Failed to load resource/);
-  const app = new AppCopy(5291, 8191);
-  try {
-    await app.start();
-    await app.stopBackend();
-    await page.goto(`${app.url}/contacts`);
-    await expect(page.getByRole("alert")).toContainText("This didn't load");
-    await app.startBackend();
-    await page.getByRole("button", { name: "Retry" }).click();
-    await expect(page.getByRole("link", { name: "Ines Duarte" })).toBeVisible();
-  } finally {
-    await app.close();
-  }
-});
+  },
+);

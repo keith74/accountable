@@ -59,7 +59,15 @@ type Props<T> = {
   filters?: ReactNode;
 };
 
-export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEdit, onDelete, filters }: Props<T>) {
+export function DataTable<T extends Named>({
+  noun,
+  rows,
+  columns,
+  sortedBy,
+  onEdit,
+  onDelete,
+  filters,
+}: Props<T>) {
   const [search, setSearch] = useState("");
   const [sorting, setSorting] = useState([{ id: sortedBy, desc: false }]);
   const [page, setPage] = useState(0);
@@ -76,8 +84,16 @@ export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEd
         enableGlobalFilter: search ?? true,
         sortDescFirst: false,
         sortUndefined: "last" as const,
-        sortFn: (a: { getValue: (id: string) => unknown }, b: { getValue: (id: string) => unknown }, id: string) =>
-          compare(a.getValue(id) as string | number, b.getValue(id) as string | number, order),
+        sortFn: (
+          a: { getValue: (id: string) => unknown },
+          b: { getValue: (id: string) => unknown },
+          id: string,
+        ) =>
+          compare(
+            a.getValue(id) as string | number,
+            b.getValue(id) as string | number,
+            order,
+          ),
       })),
     [columns],
   );
@@ -87,7 +103,11 @@ export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEd
     columns: definitions,
     data: rows,
     getRowId: (row: T) => String(row.id),
-    state: { sorting, globalFilter: search.trim(), pagination: { pageIndex: page, pageSize: PAGE_SIZE } },
+    state: {
+      sorting,
+      globalFilter: search.trim(),
+      pagination: { pageIndex: page, pageSize: PAGE_SIZE },
+    },
     onSortingChange: (update) => {
       setSorting(update);
       setPage(0);
@@ -111,7 +131,11 @@ export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEd
       <div className="flex flex-wrap items-center gap-3 px-5 pt-4 pb-3">
         <label className="relative w-[280px]">
           <span className="sr-only">Search {noun}s</span>
-          <Search size={16} className="pointer-events-none absolute top-3 left-3 text-quiet" aria-hidden />
+          <Search
+            size={16}
+            className="pointer-events-none absolute top-3 left-3 text-quiet"
+            aria-hidden
+          />
           <Input
             type="search"
             className="pl-9"
@@ -125,7 +149,10 @@ export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEd
         </label>
         {filters}
         <p role="status" className="ml-auto text-quiet">
-          <span className="num text-ink">{matches.toLocaleString("en-US")}</span> {matches === 1 ? noun : `${noun}s`}
+          <span className="num text-ink">
+            {matches.toLocaleString("en-US")}
+          </span>{" "}
+          {matches === 1 ? noun : `${noun}s`}
         </p>
       </div>
 
@@ -140,8 +167,17 @@ export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEd
                 return (
                   <th
                     key={header.id}
-                    aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
-                    className={cn("px-1 py-1 text-left font-semibold", right && "text-right")}
+                    aria-sort={
+                      sorted === "asc"
+                        ? "ascending"
+                        : sorted === "desc"
+                          ? "descending"
+                          : undefined
+                    }
+                    className={cn(
+                      "px-1 py-1 text-left font-semibold",
+                      right && "text-right",
+                    )}
                   >
                     <button
                       type="button"
@@ -153,7 +189,11 @@ export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEd
                       )}
                     >
                       {name}
-                      <Arrow size={14} className={cn(!sorted && "invisible")} aria-hidden />
+                      <Arrow
+                        size={14}
+                        className={cn(!sorted && "invisible")}
+                        aria-hidden
+                      />
                     </button>
                   </th>
                 );
@@ -176,11 +216,20 @@ export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEd
                       column.className,
                     )}
                   >
-                    {column.show ? column.show(row.original) : (column.value(row.original) ?? "")}
+                    {column.show
+                      ? column.show(row.original)
+                      : (column.value(row.original) ?? "")}
                   </td>
                 ))}
                 <td className="rounded-r-xl py-1.5 pr-2 text-right whitespace-nowrap group-hover:bg-page/70">
-                  <Button variant="quiet" size="icon" className="text-quiet hover:text-ink" aria-label={`Edit ${row.original.name}`} title="Edit" onClick={() => onEdit(row.original)}>
+                  <Button
+                    variant="quiet"
+                    size="icon"
+                    className="text-quiet hover:text-ink"
+                    aria-label={`Edit ${row.original.name}`}
+                    title="Edit"
+                    onClick={() => onEdit(row.original)}
+                  >
                     <Pencil size={16} aria-hidden />
                   </Button>
                   <Button
@@ -201,7 +250,9 @@ export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEd
         {matches === 0 && (
           <div className="grid justify-items-center gap-1 py-14 text-center">
             <p className="font-serif text-[26px]">Nothing matches</p>
-            <p className="text-quiet">Try fewer letters{filters ? ", or a different filter" : ""}.</p>
+            <p className="text-quiet">
+              Try fewer letters{filters ? ", or a different filter" : ""}.
+            </p>
           </div>
         )}
       </div>
@@ -210,13 +261,26 @@ export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEd
         {pages > 1 && (
           <>
             <span className="text-quiet">
-              Page <span className="num text-ink">{page + 1}</span> of <span className="num text-ink">{pages}</span>
-              <span className="sr-only">, {plural(shown.length, noun)} shown</span>
+              Page <span className="num text-ink">{page + 1}</span> of{" "}
+              <span className="num text-ink">{pages}</span>
+              <span className="sr-only">
+                , {plural(shown.length, noun)} shown
+              </span>
             </span>
-            <Button variant="plain" size="small" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <Button
+              variant="plain"
+              size="small"
+              disabled={page === 0}
+              onClick={() => setPage(page - 1)}
+            >
               Previous
             </Button>
-            <Button variant="plain" size="small" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>
+            <Button
+              variant="plain"
+              size="small"
+              disabled={page >= pages - 1}
+              onClick={() => setPage(page + 1)}
+            >
               Next
             </Button>
           </>
@@ -226,9 +290,16 @@ export function DataTable<T extends Named>({ noun, rows, columns, sortedBy, onEd
   );
 }
 
-const alphabetical = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+const alphabetical = new Intl.Collator("en", {
+  sensitivity: "base",
+  numeric: true,
+});
 
-function compare(a: string | number, b: string | number, order?: readonly string[]) {
+function compare(
+  a: string | number,
+  b: string | number,
+  order?: readonly string[],
+) {
   if (order) return order.indexOf(String(a)) - order.indexOf(String(b));
   if (typeof a === "number" && typeof b === "number") return a - b;
   return alphabetical.compare(String(a), String(b));

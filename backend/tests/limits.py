@@ -17,7 +17,12 @@ def fill(connection: Connection) -> None:
     connection.execute(
         insert(db.organizations),
         [
-            {"id": n, "name": f"Organization {n:03}", "website": f"https://org{n}.example.com", "industry": f"Industry {n % 9}"}
+            {
+                "id": n,
+                "name": f"Organization {n:03}",
+                "website": f"https://org{n}.example.com",
+                "industry": f"Industry {n % 9}",
+            }
             for n in range(1, 501)
         ],
     )
@@ -51,7 +56,8 @@ def fill(connection: Connection) -> None:
                 "stage": stage,
                 "value": n * 137,
                 "probability": rules.USUAL_PROBABILITY[stage],
-                "expected_close_date": closed_on or today + timedelta(days=n % 120 - 10),
+                "expected_close_date": closed_on
+                or today + timedelta(days=n % 120 - 10),
                 "closed_on": closed_on,
                 "lost_from": "Proposal" if stage == "Lost" else None,
                 "position": n,
@@ -67,7 +73,9 @@ def fill(connection: Connection) -> None:
                 "deal_id": None if n % 2 else n % 500 + 1,
                 "description": f"Something that happened, number {n}. Then what to do next",
                 "happened_at": now - timedelta(hours=n),
-                "follow_up_on": today + timedelta(days=n % 60 - 5) if n % 25 == 0 else None,
+                "follow_up_on": today + timedelta(days=n % 60 - 5)
+                if n % 25 == 0
+                else None,
                 "follow_up_done": False,
             }
             for n in range(5000)

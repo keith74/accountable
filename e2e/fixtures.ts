@@ -4,6 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Page, test as playwright } from "@playwright/test";
+import type {
+  Contact,
+  Organization,
+  SavedDeal,
+} from "../frontend/src/api/queries";
 import { PYTHON } from "../scripts/setup.mjs";
 
 export { expect } from "@playwright/test";
@@ -12,8 +17,18 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Waits until an address answers. Gives up at once if the program behind it has stopped. */
 export async function waitFor(url: string, program?: ChildProcess) {
-  for (const end = Date.now() + 30_000; Date.now() < end && (program?.exitCode ?? null) === null; await new Promise((resolve) => setTimeout(resolve, 100))) {
-    if (await fetch(url).then((reply) => reply.ok, () => false)) return;
+  for (
+    const end = Date.now() + 30_000;
+    Date.now() < end && (program?.exitCode ?? null) === null;
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  ) {
+    if (
+      await fetch(url).then(
+        (reply) => reply.ok,
+        () => false,
+      )
+    )
+      return;
   }
   throw new Error(`${url} didn't start`);
 }
@@ -50,21 +65,47 @@ export class AppCopy {
 
   async start() {
     await this.startBackend();
-    this.frontend = spawn(process.execPath, [path.join(ROOT, "node_modules/vite/bin/vite.js"), "preview", "--logLevel", "error", "--bypass-lock"], {
-      cwd: path.join(ROOT, "frontend"),
-      env: this.env,
-      stdio: ["ignore", "ignore", "inherit"],
-    });
+    this.frontend = spawn(
+      process.execPath,
+      [
+        path.join(ROOT, "node_modules/vite/bin/vite.js"),
+        "preview",
+        "--logLevel",
+        "error",
+        "--bypass-lock",
+      ],
+      {
+        cwd: path.join(ROOT, "frontend"),
+        env: this.env,
+        stdio: ["ignore", "ignore", "inherit"],
+      },
+    );
     await waitFor(this.url, this.frontend);
   }
 
   async startBackend() {
     const port = new URL(this.api).port;
-    this.backend = spawn(PYTHON, ["-m", "uvicorn", "app.main:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", port, "--log-level", "warning"], {
-      cwd: ROOT,
-      env: this.env,
-      stdio: ["ignore", "ignore", "inherit"],
-    });
+    this.backend = spawn(
+      PYTHON,
+      [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--app-dir",
+        "backend",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        port,
+        "--log-level",
+        "warning",
+      ],
+      {
+        cwd: ROOT,
+        env: this.env,
+        stdio: ["ignore", "ignore", "inherit"],
+      },
+    );
     await waitFor(`${this.api}/api/meta`, this.backend);
   }
 
@@ -83,7 +124,11 @@ export class AppCopy {
   }
 
   private python(...args: string[]) {
-    execFileSync(PYTHON, args, { cwd: path.join(ROOT, "backend"), env: { ...this.env, PYTHONPATH: path.join(ROOT, "backend") }, stdio: ["ignore", "ignore", "inherit"] });
+    execFileSync(PYTHON, args, {
+      cwd: path.join(ROOT, "backend"),
+      env: { ...this.env, PYTHONPATH: path.join(ROOT, "backend") },
+      stdio: ["ignore", "ignore", "inherit"],
+    });
   }
 
   async close() {
@@ -105,26 +150,49 @@ export const plainTest = playwright.extend<Expected>({
       const allowed: RegExp[] = [];
       const problems: string[] = [];
       context.on("console", (message) => {
-        if (message.type() === "error" || message.type() === "warning") problems.push(`${message.text()} (${message.location().url})`);
+        if (message.type() === "error" || message.type() === "warning")
+          problems.push(`${message.text()} (${message.location().url})`);
       });
       context.on("weberror", (error) => problems.push(String(error.error())));
       context.on("request", (request) => {
         const url = new URL(request.url());
-        if (/^(https?|wss?):$/.test(url.protocol) && !["localhost", "127.0.0.1"].includes(url.hostname)) problems.push(`Left the computer: ${url}`);
+        if (
+          /^(https?|wss?):$/.test(url.protocol) &&
+          !["localhost", "127.0.0.1"].includes(url.hostname)
+        )
+          problems.push(`Left the computer: ${url}`);
       });
       await use((pattern) => allowed.push(pattern));
-      const unexpected = problems.filter((problem) => !allowed.some((pattern) => pattern.test(problem)));
-      if (unexpected.length) throw new Error(`Unexpected problems in the browser:\n${unexpected.join("\n")}`);
+      const unexpected = problems.filter(
+        (problem) => !allowed.some((pattern) => pattern.test(problem)),
+      );
+      if (unexpected.length)
+        throw new Error(
+          `Unexpected problems in the browser:\n${unexpected.join("\n")}`,
+        );
     },
     { auto: true },
   ],
 });
 
+/** The first worker's ports. Each of the others takes the next ones up. */
+type Ports = { web: number; api: number };
+
 /** For most tests: each worker has its own copy of the app, reset to the sample data before each file. */
-export const test = plainTest.extend<{ fresh: void }, { app: AppCopy }>({
+export const test = plainTest.extend<
+  { fresh: void },
+  { firstPorts: Ports; app: AppCopy }
+>({
+  firstPorts: [
+    { web: 5273, api: 8100 },
+    { scope: "worker", option: true },
+  ],
   app: [
-    async ({}, use, worker) => {
-      const app = new AppCopy(5273 + worker.parallelIndex, 8100 + worker.parallelIndex);
+    async ({ firstPorts }, use, worker) => {
+      const app = new AppCopy(
+        firstPorts.web + worker.parallelIndex,
+        firstPorts.api + worker.parallelIndex,
+      );
       try {
         await app.start();
         await use(app);
@@ -146,24 +214,38 @@ export const test = plainTest.extend<{ fresh: void }, { app: AppCopy }>({
 });
 
 /** Reads from the app's own API, to check what's saved or to find a record. */
-export async function read<T = any>(app: AppCopy, address: string): Promise<T> {
+export async function read<T>(app: AppCopy, address: string): Promise<T> {
   const reply = await fetch(`${app.api}/api/${address}`);
   if (!reply.ok) throw new Error(`${address}: ${reply.status}`);
   return (await reply.json()) as T;
 }
 
 /** Adds a record through the API, for a test that starts from it. */
-export async function make<T = any>(app: AppCopy, address: string, body: object): Promise<T> {
-  const reply = await fetch(`${app.api}/api/${address}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export async function make<T extends object>(
+  app: AppCopy,
+  address: string,
+  body: object,
+): Promise<T> {
+  const reply = await fetch(`${app.api}/api/${address}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
   if (!reply.ok) throw new Error(`${address}: ${await reply.text()}`);
   return (await reply.json()) as T;
 }
 
 /** A new organization, contact and deal, so that a test doesn't depend on what another one did. */
 export async function makeDeal(app: AppCopy, name: string, more: object = {}) {
-  const organization = await make(app, "organizations", { name: `${name} Company` });
-  const contact = await make(app, "contacts", { name: `${name} Buyer`, status: "lead", organization_id: organization.id });
-  const { deal } = await make(app, "deals", {
+  const organization = await make<Organization>(app, "organizations", {
+    name: `${name} Company`,
+  });
+  const contact = await make<Contact>(app, "contacts", {
+    name: `${name} Buyer`,
+    status: "lead",
+    organization_id: organization.id,
+  });
+  const { deal } = await make<SavedDeal>(app, "deals", {
     name,
     organization_id: organization.id,
     contact_id: contact.id,
@@ -179,20 +261,40 @@ export async function makeDeal(app: AppCopy, name: string, more: object = {}) {
 /** A date this many days from today, as the API writes it. */
 export function day(offset: number): string {
   const now = new Date();
-  const found = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+  const found = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + offset,
+  );
   return `${found.getFullYear()}-${String(found.getMonth() + 1).padStart(2, "0")}-${String(found.getDate()).padStart(2, "0")}`;
 }
 
 /** The same date, as the screens write it. */
 export function shown(offset: number): string {
   const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + offset,
+  ).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 /** Chooses from one of the searchable lists, by typing. */
-export async function pick(page: Page, label: string, typed: string, option: string) {
+export async function pick(
+  page: Page,
+  label: string,
+  typed: string,
+  option: string,
+) {
   await page.getByRole("combobox", { name: label }).click();
-  await page.getByPlaceholder(/^Search/).last().fill(typed);
+  await page
+    .getByPlaceholder(/^Search/)
+    .last()
+    .fill(typed);
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 

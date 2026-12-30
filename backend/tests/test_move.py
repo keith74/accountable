@@ -1,13 +1,15 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+
 from conftest import day, wrong_fields
 
 
 @pytest.fixture
 def move(client):
     return lambda deal, stage, after=None: client.post(
-        f"/api/deals/{deal['id']}/move", json={"stage": stage, "after_id": after and after["id"]}
+        f"/api/deals/{deal['id']}/move",
+        json={"stage": stage, "after_id": after and after["id"]},
     )
 
 
@@ -20,7 +22,12 @@ def cards(make):
 
 def test_to_the_top_middle_and_end_of_its_own_column(cards, move, column):
     a, b, d = cards["A"], cards["B"], cards["D"]
-    for deal, after, expected in [(d, None, "DABC"), (d, b, "ABDC"), (a, cards["C"], "BDCA"), (a, None, "ABDC")]:
+    for deal, after, expected in [
+        (d, None, "DABC"),
+        (d, b, "ABDC"),
+        (a, cards["C"], "BDCA"),
+        (a, None, "ABDC"),
+    ]:
         assert move(deal, "New", after).status_code == 200
         assert "".join(column("New")) == expected
 
@@ -41,7 +48,10 @@ def test_the_column_is_numbered_from_0(cards, move, get):
 def test_hidden_older_deals_keep_their_order(make, move, column):
     at = make.contact(organization_id=make.organization()["id"])
     names = [("old 2", -200), ("recent 2", -5), ("old 1", -100), ("recent 1", -3)]
-    won = {name: make.deal(name, at=at, stage="Won", close_date=day(closed)) for name, closed in names}
+    won = {
+        name: make.deal(name, at=at, stage="Won", close_date=day(closed))
+        for name, closed in names
+    }
     assert column("Won") == ["recent 1", "old 1", "recent 2", "old 2"]
     # The board shows only the recent ones, so the card above is always one of those
     new = make.deal("new", at=at)
@@ -70,10 +80,15 @@ def test_a_missing_deal(move):
 
 
 def test_moves_at_the_same_moment_are_all_kept(cards, make, move, get, column):
-    at = {"id": cards["A"]["contact_id"], "organization_id": cards["A"]["organization_id"]}
+    at = {
+        "id": cards["A"]["contact_id"],
+        "organization_id": cards["A"]["organization_id"],
+    }
     more = [make.deal(f"{number}", at=at) for number in range(20)]
     with ThreadPoolExecutor(8) as pool:
         replies = list(pool.map(lambda deal: move(deal, "Proposal"), more))
     assert [reply.status_code for reply in replies] == [200] * 20
     assert sorted(column("Proposal")) == sorted(deal["name"] for deal in more)
-    assert [deal["position"] for deal in get("deals") if deal["stage"] == "Proposal"] == list(range(20))
+    assert [
+        deal["position"] for deal in get("deals") if deal["stage"] == "Proposal"
+    ] == list(range(20))

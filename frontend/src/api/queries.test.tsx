@@ -1,4 +1,5 @@
 import { act, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { answer, deal, meta, refuse, render } from "../test/render";
 import type { Move } from "../lib/board";
@@ -18,8 +19,15 @@ const saved = { deal: deal(1), new_customer: null };
 function Board() {
   useMeta();
   const deals = useDeals().data ?? [];
-  move = useMoveDeal(onSaved, onFailed).mutate;
-  return <p data-testid="board">{deals.map(({ id, stage }) => `${id}:${stage}`).join(" ")}</p>;
+  const { mutate } = useMoveDeal(onSaved, onFailed);
+  useEffect(() => {
+    move = mutate;
+  }, [mutate]);
+  return (
+    <p data-testid="board">
+      {deals.map(({ id, stage }) => `${id}:${stage}`).join(" ")}
+    </p>
+  );
 }
 
 const board = () => screen.getByTestId("board").textContent;
@@ -49,9 +57,13 @@ test("a move shows straight away, and one that fails puts the card back", async 
   await waitFor(() => expect(board()).toBe("2:New 3:New 1:Won"));
   await waitFor(() => expect(waiting).toHaveLength(1));
   expect(lists).toBe(1);
-  waiting[0]!(refuse(500, "Something went wrong and nothing was changed. Try again."));
+  waiting[0]!(
+    refuse(500, "Something went wrong and nothing was changed. Try again."),
+  );
   await waitFor(() => expect(board()).toBe("1:New 2:New 3:New"));
-  expect(onFailed.mock.calls[0]![0].message).toBe("Something went wrong and nothing was changed. Try again.");
+  expect(onFailed.mock.calls[0]![0].message).toBe(
+    "Something went wrong and nothing was changed. Try again.",
+  );
   await waitFor(() => expect(lists).toBe(2));
 });
 
@@ -66,7 +78,9 @@ test("three quick moves are sent in order, one at a time, and the list is loaded
     await waitFor(() => expect(sent).toHaveLength(id));
     // The next one mustn't start until this one has its answer
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(sent.map(({ request }) => request)).toEqual([1, 2, 3].slice(0, id).map((each) => `POST /deals/${each}/move`));
+    expect(sent.map(({ request }) => request)).toEqual(
+      [1, 2, 3].slice(0, id).map((each) => `POST /deals/${each}/move`),
+    );
     expect(lists).toBe(1);
     waiting[id - 1]!(saved);
   }

@@ -16,4 +16,5 @@ export const ActivityDisc = ({ type }: { type: Entry["type"] }) => (
 );
 
 /** What an entry says. A stage change has no description of its own. */
-export const entryText = (entry: Entry) => entry.description ?? `Moved from ${entry.from_stage} to ${entry.to_stage}`;
+export const entryText = (entry: Entry) =>
+  entry.description ?? `Moved from ${entry.from_stage} to ${entry.to_stage}`;

@@ -2,7 +2,12 @@ import { expect, test } from "vitest";
 import { money, plural, shortMoney } from "./money";
 
 test("money in full", () => {
-  expect([0, 7, 12500, 12_500_000].map(money)).toEqual(["$0", "$7", "$12,500", "$12,500,000"]);
+  expect([0, 7, 12500, 12_500_000].map(money)).toEqual([
+    "$0",
+    "$7",
+    "$12,500",
+    "$12,500,000",
+  ]);
 });
 
 test("money in short", () => {
@@ -23,10 +28,10 @@ test("money in short", () => {
 });
 
 test("counts", () => {
-  expect([plural(1, "deal"), plural(0, "deal"), plural(1200, "deal"), plural(2, "activity", "activities")]).toEqual([
-    "1 deal",
-    "0 deals",
-    "1,200 deals",
-    "2 activities",
-  ]);
+  expect([
+    plural(1, "deal"),
+    plural(0, "deal"),
+    plural(1200, "deal"),
+    plural(2, "activity", "activities"),
+  ]).toEqual(["1 deal", "0 deals", "1,200 deals", "2 activities"]);
 });

@@ -15,8 +15,12 @@ When a change alters what the product does or how it's designed, update `docs/sp
 
 Update `docs/STATUS.md` when you finish a piece of work
 
-## Tests
+## Checks
 
-Run `npm test` before you call any work finished. It runs every unit and end-to-end test, and fails if any of them fails. Fix what fails, and run it again until it passes.
+Run `npm run check` before you call any work finished. It checks the formatting, lint, complexity, types and secrets, runs every unit and end-to-end test, and fails if any of them fails or the unit tests cover less than 80% of the code. Fix what fails, and run it again until it passes. Don't weaken a rule or a test to make it pass. If a rule doesn't suit the project, ask first.
 
-While you work, `npm test -- unit` or `npm test -- e2e pipeline` runs just a part.
+While you work:
+
+- `npm run check:quick` runs everything but the end-to-end tests
+- `npm run format` fixes the formatting
+- `npm test -- unit` or `npm test -- e2e pipeline` runs just a part of the tests

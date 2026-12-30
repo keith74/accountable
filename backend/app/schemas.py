@@ -7,6 +7,7 @@ from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict
+from pydantic_core import PydanticCustomError
 
 from app import rules
 
@@ -21,7 +22,13 @@ MOST_DOLLARS = 1_000_000_000
 class Problem(Exception):
     """An error the person can do something about. Every error reply has these parts."""
 
-    def __init__(self, status: int, message: str, fields: dict[str, str] | None = None, deals: list[dict] | None = None):
+    def __init__(
+        self,
+        status: int,
+        message: str,
+        fields: dict[str, str] | None = None,
+        deals: list[dict] | None = None,
+    ):
         super().__init__(message)
         self.status = status
         self.message = message
@@ -51,12 +58,14 @@ def required_text(message: str, longest: int = 200) -> BeforeValidator:
     return BeforeValidator(check)
 
 
-def optional_text(also: Callable[[str], str] | None = None, longest: int = 200) -> BeforeValidator:
+def optional_text(
+    also: Callable[[str], str] | None = None, longest: int = 200
+) -> BeforeValidator:
     def check(value: Any) -> str | None:
         if value is None or (isinstance(value, str) and not value.strip()):
             return None
         if not isinstance(value, str):
-            raise ValueError("Enter some text.")
+            raise PydanticCustomError("not_text", "Enter some text.")
         if len(value.strip()) > longest:
             raise ValueError(f"Keep this under {longest:,} characters.")
         return also(value.strip()) if also else value.strip()
@@ -90,7 +99,11 @@ def email_address(text: str) -> str:
 
 def whole_number(lowest: int, highest: int, message: str) -> BeforeValidator:
     def check(value: Any) -> int:
-        if isinstance(value, bool) or not isinstance(value, int) or not lowest <= value <= highest:
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int)
+            or not lowest <= value <= highest
+        ):
             raise ValueError(message)
         return value
 
@@ -139,10 +152,17 @@ Website = Annotated[str | None, optional_text(web_address)]
 Email = Annotated[str | None, optional_text(email_address)]
 Status = Annotated[str, one_of(STATUSES, "Choose a status.")]
 Stage = Annotated[str, one_of(rules.STAGES, "Choose a stage.")]
-Value = Annotated[int, whole_number(0, MOST_DOLLARS, "Enter whole dollars, from 0 to 1,000,000,000.")]
-Probability = Annotated[int, whole_number(0, 100, "Enter a whole number from 0 to 100.")]
+Value = Annotated[
+    int, whole_number(0, MOST_DOLLARS, "Enter whole dollars, from 0 to 1,000,000,000.")
+]
+Probability = Annotated[
+    int, whole_number(0, 100, "Enter a whole number from 0 to 100.")
+]
 Day = Annotated[date, BeforeValidator(plain_date)]
-OptionalDay = Annotated[date | None, BeforeValidator(lambda value: None if value in (None, "") else plain_date(value))]
+OptionalDay = Annotated[
+    date | None,
+    BeforeValidator(lambda value: None if value in (None, "") else plain_date(value)),
+]
 PastTime = Annotated[datetime, BeforeValidator(past_time)]
 ActivityType = Annotated[str, one_of(ACTIVITY_TYPES, "Choose a note, call or email.")]
 Description = Annotated[str, required_text("Say what happened.", longest=10_000)]
@@ -171,6 +191,9 @@ def message_for(error: dict) -> str:
 # Requests. A PATCH has only the fields that changed, so in those every field may be left out. The defaults are never
 # saved: routes use changes(), which has only what was sent.
 
+# For a field that may be left out but can't be empty. Sending null for one is still refused, so its type doesn't allow None.
+UNSENT: Any = None
+
 
 class Fields(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -180,7 +203,7 @@ class Fields(BaseModel):
 
 
 class OrganizationPatch(Fields):
-    name: Name = None
+    name: Name = UNSENT
     website: Website = None
     industry: Words = None
     notes: Notes = None
@@ -191,12 +214,12 @@ class OrganizationIn(OrganizationPatch):
 
 
 class ContactPatch(Fields):
-    name: Name = None
+    name: Name = UNSENT
     email: Email = None
     phone: Words = None
     job_title: Words = None
     organization_id: int | None = None
-    status: Status = None
+    status: Status = UNSENT
 
 
 class ContactIn(ContactPatch):
@@ -207,15 +230,15 @@ class ContactIn(ContactPatch):
 class DealPatch(Fields):
     """An organization or contact that's new is given by its name, in place of its ID."""
 
-    name: Name = None
+    name: Name = UNSENT
     organization_id: int | None = None
-    new_organization_name: Name = None
+    new_organization_name: Name = UNSENT
     contact_id: int | None = None
-    new_contact_name: Name = None
-    stage: Stage = None
-    value: Value = None
-    probability: Probability = None
-    close_date: Day = None
+    new_contact_name: Name = UNSENT
+    stage: Stage = UNSENT
+    value: Value = UNSENT
+    probability: Probability = UNSENT
+    close_date: Day = UNSENT
 
 
 class DealIn(DealPatch):
@@ -233,11 +256,11 @@ class Move(Fields):
 
 
 class ActivityPatch(Fields):
-    type: ActivityType = None
-    description: Description = None
-    happened_at: PastTime = None
+    type: ActivityType = UNSENT
+    description: Description = UNSENT
+    happened_at: PastTime = UNSENT
     follow_up_on: OptionalDay = None
-    follow_up_done: bool = None
+    follow_up_done: bool = UNSENT
 
 
 class ActivityIn(ActivityPatch):
