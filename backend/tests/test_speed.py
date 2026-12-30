@@ -13,6 +13,8 @@ def full(client):
     return client
 
 
+# Measuring coverage makes the app about 15 times slower, so it's off while these are timed
+@pytest.mark.no_cover
 @pytest.mark.parametrize("address", ["organizations", "contacts", "deals", "dashboard"])
 def test_under_200_ms_at_full_size(full, address):
     times = []
