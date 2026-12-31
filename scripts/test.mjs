@@ -13,6 +13,7 @@ if (part && !["unit", "e2e"].includes(part)) {
 }
 
 const frontend = path.join(ROOT, "frontend");
+const speedTests = "backend/tests/test_speed.py";
 
 setupOrExit();
 let passed = true;
@@ -32,7 +33,7 @@ if (part !== "e2e") {
       "-n",
       String(Math.max(2, Math.min(8, Math.floor(availableParallelism() / 3)))),
       // Some of the tests can't cover everything by themselves
-      ...(rest.length ? rest : ["--cov"]),
+      ...(rest.length ? rest : ["--cov", `--ignore=${speedTests}`]),
     ]),
     run(
       "Frontend tests",
@@ -41,6 +42,17 @@ if (part !== "e2e") {
       { cwd: frontend },
     ),
   ]);
+  // Timings are only fair when nothing else is running, and without coverage, which makes the app about 15 times slower
+  if (!rest.length)
+    results.push(
+      await run("Backend speed tests", PYTHON, [
+        "-m",
+        "pytest",
+        "-q",
+        "-s",
+        speedTests,
+      ]),
+    );
   passed = results.every(Boolean);
 }
 
